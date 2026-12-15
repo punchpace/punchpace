@@ -405,9 +405,9 @@ test.describe('run screen on its side', () => {
       });
 });
 
-// A step that waits for a tap (issue 290): where the number sits, one big play button named after what it starts, and
-// the hint names it. A tap step with an estimate of its own shows it as ~1:00, under play and wherever it comes up next;
-// one without says Tap. One tap on play moves on one step.
+// A step that waits for a tap (issue 290): there's nothing to pause, so the main button says Continue and moves on one
+// step (Pause again after it). Its estimate of its own is where the number sits (~1:00); without one the bar shows no
+// number and the circle says Tap. Wherever the step comes up next it shows its estimate, or says Tap.
 test.describe('run screen, a step that waits for a tap', () => {
   for (const [timer, w, h, scheme] of [
     ['bar', 412, 860, 'dark'],
@@ -440,33 +440,30 @@ test.describe('run screen, a step that waits for a tap', () => {
       await page.goto('./');
       await page.getByRole('button', { name: 'Start Plank' }).click();
       await expect(page.locator('#run')).toHaveClass(/\bon\b/);
-      const go = page.locator('#big').getByRole('button', { name: 'Start: Get in position' });
-      await expect(go).toBeVisible();
-      const box = await go.boundingBox();
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
-      // the play disc is the routine's colour, its icon on it in --on-accent
-      expect(await go.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(
-        await page.evaluate(() => {
-          const t = document.createElement('i');
-          t.style.background = 'var(--routine-blue)';
-          t.style.color = 'var(--on-accent)';
-          document.body.append(t);
-          const c = [getComputedStyle(t).backgroundColor, getComputedStyle(t).color];
-          t.remove();
-          return c;
-        }),
-      );
-      await expect(page.locator('#tapHint')).toHaveText('Tap play when ready · space works too');
-      await expect(page.locator('#sub')).toBeHidden(); // no estimate of its own: nothing under play
+      const main = page.locator('#pp');
+      await expect(main).toHaveAccessibleName('Continue');
+      // beside the bar its word shows, whole (on a phone without its icon)
+      if (timer === 'bar') {
+        await expect(main.locator('.ppl')).toBeVisible();
+        expect(await main.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+      }
+      await expect(page.locator('#tapHint')).toHaveText('Tap Continue when ready · space works too');
+      // no estimate of its own: no number with the bar, Tap in the circle
+      if (timer === 'bar') await expect(page.locator('#big')).toBeHidden();
+      else await expect(page.locator('#big')).toHaveText('Tap');
+      await expect(page.locator('#sub')).toBeHidden();
       // what comes next says how long the step that waits takes: Coming up on a computer, the line under it on a phone
       const ahead = w > 1000 ? page.locator('#comingL li').first() : page.locator(timer === 'bar' ? '#pNext' : '#next');
       await expect(ahead).toContainText('Hold the plank');
       await expect(ahead).toContainText('~1:00');
       await check(page, '#run');
-      await go.click();
-      await expect(page.locator('#big').getByRole('button', { name: 'Start: Hold the plank' })).toBeVisible();
-      await expect(page.locator('#sub')).toHaveText('~1:00');
+      await main.click();
+      await expect(page.locator('#call')).toContainText('Hold the plank');
+      await expect(page.locator('#big')).toHaveText('~1:00');
+      await expect(main).toHaveAccessibleName('Continue');
       if (w > 1000) await expect(page.locator('#comingL li').nth(1)).toContainText('Tap'); // Stand up
+      await main.click(); // to Breathe out, a timed step: Pause again
+      await expect(main).toHaveAccessibleName('Pause');
       await page.getByRole('button', { name: 'Stop' }).click();
     });
 });

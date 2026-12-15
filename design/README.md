@@ -118,10 +118,11 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   The device remembers it.
   A control that can do nothing isn't shown: no zoom box when the routine fits and is too short to zoom into, no Readable / To scale when both would look the same.
   `test/e2e/a11y.test.js` checks the timeline's heading and where its zoom is.
-- **The run screen's big area holds one thing** (#290): the time, the count, or on a step that waits for a tap a play button where the number sits, on a disc in the routine's colour with the icon in `--on-accent`, about as tall as the digits.
-  It's a `<button>` named after what it starts ("Start: Hold the plank"), and the hint under the step names it ("Tap play when ready").
-  A tap step with an estimate of its own shows it under play and wherever it comes up next (`~1:00`); one without says _Tap_.
-  `test/e2e/a11y.test.js` checks it with the bar and the circle, on a phone and a computer.
+- **The run screen's big number is a time or a count** (#290).
+  On a step that waits for a tap it is the step's estimate of its own, grey as outside work (`~1:00`); without one the bar shows no number and the circle says _Tap_.
+  Such a step has nothing to pause, so the main button says **Continue** (▶) and moves on; the hint names it ("Tap Continue when ready").
+  It doesn't get a button of its own: Start is for starting a routine, and a second play button next to Pause would be two ways to do one thing.
+  Wherever the step comes up next it shows its estimate (`~1:00`), or says _Tap_.
 - **Icons in a row, text on their own.**
   An action inside a list row (Home, the Routines page) is an icon, never a word: × (not now, stop), play, play again, + (put on today), ✓ (on today).
   Each row has the same two places for them at its end: a quiet one, then the row's main action.

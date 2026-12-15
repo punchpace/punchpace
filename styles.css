@@ -1868,31 +1868,9 @@ label + input[type='range'] {
   flex-direction: column;
   justify-content: center;
 }
-/* a step that waits for a tap: one thing to tap where the number sits, play on a disc in the routine's colour (issue 290),
-   about as tall as the digits. A run-screen control, sized to the screen like the number, so not a text button */
-#go {
-  font-size: inherit;
-  width: 0.85em;
-  height: 0.85em;
-  min-height: 0;
-  padding: 0;
-  margin: 0 auto;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: var(--radius-round);
-  background: var(--c);
-  color: var(--on-accent);
-}
-#go:hover {
-  background: var(--c);
-}
-#go .ic {
-  width: 0.42em;
-  height: 0.42em;
-}
-#big:has(#go) {
-  margin: 0;
+/* a step that waits for a tap (issue 290): its estimate where the number sits (grey, as outside work), or nothing */
+#big:empty {
+  display: none;
 }
 #sub {
   font-size: clamp(14px, 2.4vh, 19px);
@@ -2201,9 +2179,6 @@ label + input[type='range'] {
   letter-spacing: -0.03em;
   margin: var(--space-1) 0 0;
 }
-#run[data-timer='bar'] #go {
-  margin: 0;
-}
 #run[data-timer='bar'] #cueLine {
   --cue-fs: min(clamp(20px, 4.2vh, 34px), 9cqw);
 }
@@ -2313,6 +2288,12 @@ label + input[type='range'] {
 }
 @container (max-width: 18em) {
   #run[data-timer='bar'] #pp .ppl {
+    display: none;
+  }
+}
+/* Continue (a step that waits for a tap) is a longer word than Pause: on a phone it drops its icon instead */
+@container (min-width: 18.01em) and (max-width: 26em) {
+  #run[data-timer='bar'] #pp.cont .ic {
     display: none;
   }
 }
