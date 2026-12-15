@@ -405,6 +405,69 @@ test.describe('run screen on its side', () => {
       });
 });
 
+// A step that waits for a tap (issue 290): there's nothing to pause, so the main button says Continue and moves on one
+// step (Pause again after it). Its estimate of its own is where the number sits (~1:00); without one the bar shows no
+// number and the circle says Tap. Wherever the step comes up next it shows its estimate, or says Tap.
+test.describe('run screen, a step that waits for a tap', () => {
+  for (const [timer, w, h, scheme] of [
+    ['bar', 412, 860, 'dark'],
+    ['bar', 1280, 800, 'light'],
+    ['circle', 412, 860, 'light'],
+    ['circle', 1280, 800, 'dark'],
+  ])
+    test(`${timer}, ${w}×${h}, ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: w, height: h });
+      await useTimer(page, timer);
+      await page.addInitScript(() => {
+        if (localStorage.getItem('rf2_routines') !== null) return;
+        const steps = 'Get in position @tap\nHold the plank @1:00 @tap\nBreathe out @5\nStand up @tap';
+        localStorage.setItem(
+          'rf2_routines',
+          JSON.stringify([
+            {
+              id: 'wt',
+              name: 'Plank',
+              color: 'blue',
+              days: [0, 1, 2, 3, 4, 5, 6],
+              rounds: 1,
+              prep: 0,
+              blocks: [{ id: 'wt-b', type: 'seq', name: 'Plank set', work: 5, steps }],
+            },
+          ]),
+        );
+      });
+      await page.goto('./');
+      await page.getByRole('button', { name: 'Start Plank' }).click();
+      await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+      const main = page.locator('#pp');
+      await expect(main).toHaveAccessibleName('Continue');
+      // beside the bar its word shows, whole (on a phone without its icon)
+      if (timer === 'bar') {
+        await expect(main.locator('.ppl')).toBeVisible();
+        expect(await main.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+      }
+      await expect(page.locator('#tapHint')).toHaveText('Tap Continue when ready · space works too');
+      // no estimate of its own: no number with the bar, Tap in the circle
+      if (timer === 'bar') await expect(page.locator('#big')).toBeHidden();
+      else await expect(page.locator('#big')).toHaveText('Tap');
+      await expect(page.locator('#sub')).toBeHidden();
+      // what comes next says how long the step that waits takes: Coming up on a computer, the line under it on a phone
+      const ahead = w > 1000 ? page.locator('#comingL li').first() : page.locator(timer === 'bar' ? '#pNext' : '#next');
+      await expect(ahead).toContainText('Hold the plank');
+      await expect(ahead).toContainText('~1:00');
+      await check(page, '#run');
+      await main.click();
+      await expect(page.locator('#call')).toContainText('Hold the plank');
+      await expect(page.locator('#big')).toHaveText('~1:00');
+      await expect(main).toHaveAccessibleName('Continue');
+      if (w > 1000) await expect(page.locator('#comingL li').nth(1)).toContainText('Tap'); // Stand up
+      await main.click(); // to Breathe out, a timed step: Pause again
+      await expect(main).toHaveAccessibleName('Pause');
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
+});
+
 // A toast on the run screen (a device without voices says so as the workout starts) floats above Stop, Pause and Next
 // instead of over them (#229), upright on a phone and with the controls beside the step on a computer
 test.describe('a toast on the run screen', () => {

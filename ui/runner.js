@@ -3,7 +3,7 @@ import { does } from './actions.js';
 import { advance, boxStr, comboGap, drawCombo, guidedAt, secondCues, unbox } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
 import { isCopy, playsHere, restoreAs, runWhere } from '../core/windows.js';
-import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
+import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft, waitEst } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
@@ -565,15 +565,26 @@ function claim() {
   liveUI();
 }
 function ppIcon() {
-  const p = !!(X && X.p != null);
+  const p = !!(X && X.p != null),
+    // a step that waits for a tap has nothing to pause: the main button moves on instead (mainBtn, issue 290)
+    w = !p && !!(X && X.steps && X.steps[X.i] && X.steps[X.i].type === 'wait'),
+    l = p ? 'Resume' : w ? 'Continue' : 'Pause';
   // the label shows only beside the bar (styles.css), where Pause is a wide button as in the Focus design
-  pp.innerHTML = `${svgi(p ? 'play' : 'pause', 30)}<span class="ppl">${p ? 'Resume' : 'Pause'}</span>`;
-  pp.setAttribute('aria-label', p ? 'Resume' : 'Pause');
+  pp.innerHTML = `${svgi(p || w ? 'play' : 'pause', 30)}<span class="ppl">${l}</span>`;
+  pp.setAttribute('aria-label', l);
+  pp.classList.toggle('cont', w);
   const b = document.getElementById('mbPP');
   if (b) {
     b.innerHTML = svgi(p ? 'play' : 'pause', 20);
     b.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
+}
+/* the run screen's main button: Pause and Resume, or Continue on a step that waits for a tap (issue 290). The mini
+   player's button only pauses */
+function mainBtn() {
+  const s = X && X.steps && X.steps[X.i];
+  if (s && s.type === 'wait' && X.p == null) tap();
+  else togglePause();
 }
 function togglePause() {
   if (!X || !X.steps) return;
@@ -648,7 +659,7 @@ function stepUI() {
   next.textContent = n
     ? n.type === 'wait'
       ? n.seq
-        ? `Next: ${n.label ? n.label + ' · ' : ''}tap to start`
+        ? `Next: ${n.label ? n.label + ' · ' : ''}${waitEst(n) ? takes(n) : 'tap to start'}`
         : `Next: ${n.label === 'Next round' ? `Round ${n.round} · ` : ''}${X.steps[i + 2] ? X.steps[i + 2].label + ' · ' : ''}tap to start`
       : `Next: ${n.label}${n.type === 'reps' ? ` · ${n.reps}×` : ` · ${fmt(n.dur)}`}`
     : 'Last one — finish strong';
@@ -657,24 +668,19 @@ function stepUI() {
   pNext.textContent = !ahead
     ? next.textContent
     : n2
-      ? `Then: ${n2.label}${n2.type === 'reps' ? ` · ${n2.reps}×` : n2.type === 'wait' ? '' : ` · ${fmt(n2.dur)}`}`
+      ? `Then: ${n2.label}${n2.type === 'wait' && !waitEst(n2) ? '' : ` · ${takes(n2)}`}`
       : 'Then the end';
   // Coming up (issue 193): the next four steps, each with its colour and how long, on a wide screen on its side
   const more = X.steps.slice(i + 1, i + 5);
   comingL.innerHTML = more.length
-    ? more
-        .map(
-          (m) =>
-            `<li><span class="ell">${esc(m.label)}</span><span>${m.type === 'wait' ? 'Tap' : m.type === 'reps' ? m.reps + '×' : fmt(m.dur)}</span></li>`,
-        )
-        .join('')
+    ? more.map((m) => `<li><span class="ell">${esc(m.label)}</span><span>${takes(m)}</span></li>`).join('')
     : '<li class="last"><span>Last one — finish strong</span></li>';
   // each step's colour as --sc, set here: the security policy blocks style="…" in HTML (#61)
   more.forEach((m, k) => comingL.children[k].style.setProperty('--sc', color(m)));
   const tgt = bar ? 'the number' : 'the circle';
   tapHint.textContent =
     s.type === 'wait'
-      ? `Tap ${tgt} when ready · space works too`
+      ? 'Tap Continue when ready · space works too'
       : s.type === 'reps' && s.mode === 'tap'
         ? `Tap ${tgt} for each ` + (s.counts > 1 ? 'count' : 'rep') + ' · space works too'
         : vnTxt(s);
@@ -683,9 +689,10 @@ function stepUI() {
   // so a bare number sits exactly in the middle of the ring
   stage.classList.toggle(
     'nosub',
-    s.type === 'time' && s.kind === 'work' && !(s.boxing && s.order === 'sequence') && !s.seq,
+    (s.type === 'time' && s.kind === 'work' && !(s.boxing && s.order === 'sequence') && !s.seq) || s.type === 'wait',
   );
   stage.classList.toggle('cue', s.type === 'reps' && s.counts > 1 && s.display === 'both' && s.cues.length > 0);
+  ppIcon(); // Continue on a step that waits for a tap, Pause on the others
   pips.innerHTML = s.type === 'reps' && s.reps <= 40 ? Array.from({ length: s.reps }, () => '<b></b>').join('') : '';
 }
 function enter(i, at, quiet) {
@@ -1089,15 +1096,22 @@ function fitText(el, size) {
     el.style.fontSize = Math.max(12, fs * 0.9) + 'px';
   }
 }
+// how long a step after this one takes, for Next, Then and Coming up: ~1:00 for a tap step with an estimate (issue 290)
+const takes = (m) =>
+  m.type === 'wait' ? (waitEst(m) ? `~${fmt(waitEst(m))}` : 'Tap') : m.type === 'reps' ? m.reps + '×' : fmt(m.dur);
 function render() {
   if (!X || !X.steps) return;
   const s = X.steps[X.i];
   let t = (X.t = Math.max(0, ((X.p ?? NOW()) - X.s0) / 1000)),
     frac = 0;
   if (s.type === 'wait') {
-    if (!big.querySelector('svg')) big.innerHTML = svgi('play', 96);
+    // where the number sits: how long the step is said to take, grey like Get ready's; nothing when it doesn't say.
+    // The main button says Continue (ppIcon) (issue 290)
+    // the circle says Tap when there's no estimate, so it isn't an empty ring
+    const est = waitEst(s);
+    big.textContent = est ? `~${fmt(est)}` : run.dataset.timer === 'circle' ? 'Tap' : '';
     cueLine.textContent = '';
-    sub.textContent = 'tap to start';
+    sub.textContent = '';
     fitBig();
   } else if (s.type === 'time') {
     const left = Math.max(0, s.dur - t);
@@ -1228,6 +1242,7 @@ export {
   stopRun,
   leaveRun,
   ppIcon,
+  mainBtn,
   togglePause,
   jump,
   setStep,

@@ -51,6 +51,7 @@ import {
   restoreRun,
   startRun,
   stopRun,
+  mainBtn,
   tap,
   togglePause,
 } from './runner.js';
@@ -227,6 +228,7 @@ plainActs({
   toggleDay,
   toggleMute,
   togglePause,
+  mainBtn,
   vMeasure,
   wkWeek,
 });

@@ -1785,7 +1785,7 @@ label + input[type='range'] {
   flex: 0 1 auto;
   container-type: size;
 }
-#stage svg {
+#stage > svg {
   position: absolute;
   inset: 0;
   transform: rotate(-90deg);
@@ -1868,17 +1868,9 @@ label + input[type='range'] {
   flex-direction: column;
   justify-content: center;
 }
-#big .ic {
-  position: static;
-  inset: auto;
-  transform: none;
-  width: 0.8em;
-  height: 0.8em;
-  display: block;
-  margin: 0 auto;
-}
-#big:has(.ic) {
-  margin: 0;
+/* a step that waits for a tap (issue 290): its estimate where the number sits (grey, as outside work), or nothing */
+#big:empty {
+  display: none;
 }
 #sub {
   font-size: clamp(14px, 2.4vh, 19px);
@@ -2147,7 +2139,7 @@ label + input[type='range'] {
 #run[data-timer='bar'] #stage.nosub {
   --over-under: calc(1rem + 16px); /* no line under it */
 }
-#run[data-timer='bar'] #stage svg {
+#run[data-timer='bar'] #stage > svg {
   display: none;
 }
 #run[data-timer='bar'] #stage .center {
@@ -2186,9 +2178,6 @@ label + input[type='range'] {
   overflow-clip-margin: 0.1em;
   letter-spacing: -0.03em;
   margin: var(--space-1) 0 0;
-}
-#run[data-timer='bar'] #big .ic {
-  margin: 0;
 }
 #run[data-timer='bar'] #cueLine {
   --cue-fs: min(clamp(20px, 4.2vh, 34px), 9cqw);
@@ -2299,6 +2288,12 @@ label + input[type='range'] {
 }
 @container (max-width: 18em) {
   #run[data-timer='bar'] #pp .ppl {
+    display: none;
+  }
+}
+/* Continue (a step that waits for a tap) is a longer word than Pause: on a phone it drops its icon instead */
+@container (min-width: 18.01em) and (max-width: 26em) {
+  #run[data-timer='bar'] #pp.cont .ic {
     display: none;
   }
 }
