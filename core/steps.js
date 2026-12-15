@@ -13,6 +13,7 @@ import { holdMode, inRound, seqSteps } from './routine.js';
  * @property {number} round
  * @property {number} [dur] s; a tap reps step: 0; a sequence's wait: its estimate (est), which the timer doesn't wait for
  * @property {boolean} [est]
+ * @property {boolean} [guess] a sequence's wait without an estimate of its own: its dur is the default one (TAP_EST)
  * @property {number} [reps]
  * @property {number} [counts]
  * @property {number} [tempo] s per count
@@ -41,6 +42,14 @@ import { holdMode, inRound, seqSteps } from './routine.js';
 const rTot = (/** @type {Routine} */ r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
 // some of the steps' time is an estimate (a sequence's wait for a tap, issue 248): its total reads as approximate
 const hasEst = (/** @type {Step[]} */ steps, i = 0) => steps.slice(i).some((s) => s.est);
+/**
+ * How long a step that waits for a tap is said to take, when the routine says so (s): 0 for one that gives no estimate
+ * (the default one counts in the length, but isn't worth showing as the step's time), and for every other step. The run
+ * screen shows it as ~1:00 in place of Tap (issue 290).
+ * @param {Step} s
+ * @returns {number}
+ */
+const waitEst = (s) => (s.type === 'wait' && s.est && !s.guess ? s.dur || 0 : 0);
 /**
  * Seconds of the workout still to go, t seconds into step i: what's left of that step plus every step after it. Steps
  * without a length (a tap to start, reps you tap) count as nothing, as in rTot; a sequence's wait as its estimate. The run screen's bar shows it.
@@ -120,7 +129,7 @@ function build(r) {
         L.forEach((x, j) =>
           P({
             ...(x.tap
-              ? { type: 'wait', kind: 'prep', dur: x.dur, est: true }
+              ? { type: 'wait', kind: 'prep', dur: x.dur, est: true, ...(x.def ? { guess: true } : {}) }
               : { type: 'time', kind: 'work', dur: x.dur }),
             label: x.t,
             ...(x.q ? { q: true } : {}),
@@ -230,6 +239,7 @@ const callTxt = (c) => spoken(c).replace(/-/g, ' ');
 export {
   rTot,
   hasEst,
+  waitEst,
   timeLeft,
   build,
   stepLen,

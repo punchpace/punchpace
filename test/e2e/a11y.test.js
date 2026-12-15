@@ -405,6 +405,72 @@ test.describe('run screen on its side', () => {
       });
 });
 
+// A step that waits for a tap (issue 290): where the number sits, one big play button named after what it starts, and
+// the hint names it. A tap step with an estimate of its own shows it as ~1:00, under play and wherever it comes up next;
+// one without says Tap. One tap on play moves on one step.
+test.describe('run screen, a step that waits for a tap', () => {
+  for (const [timer, w, h, scheme] of [
+    ['bar', 412, 860, 'dark'],
+    ['bar', 1280, 800, 'light'],
+    ['circle', 412, 860, 'light'],
+    ['circle', 1280, 800, 'dark'],
+  ])
+    test(`${timer}, ${w}×${h}, ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: w, height: h });
+      await useTimer(page, timer);
+      await page.addInitScript(() => {
+        if (localStorage.getItem('rf2_routines') !== null) return;
+        const steps = 'Get in position @tap\nHold the plank @1:00 @tap\nBreathe out @5\nStand up @tap';
+        localStorage.setItem(
+          'rf2_routines',
+          JSON.stringify([
+            {
+              id: 'wt',
+              name: 'Plank',
+              color: 'blue',
+              days: [0, 1, 2, 3, 4, 5, 6],
+              rounds: 1,
+              prep: 0,
+              blocks: [{ id: 'wt-b', type: 'seq', name: 'Plank set', work: 5, steps }],
+            },
+          ]),
+        );
+      });
+      await page.goto('./');
+      await page.getByRole('button', { name: 'Start Plank' }).click();
+      await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+      const go = page.locator('#big').getByRole('button', { name: 'Start: Get in position' });
+      await expect(go).toBeVisible();
+      const box = await go.boundingBox();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+      // the play disc is the routine's colour, its icon on it in --on-accent
+      expect(await go.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(
+        await page.evaluate(() => {
+          const t = document.createElement('i');
+          t.style.background = 'var(--routine-blue)';
+          t.style.color = 'var(--on-accent)';
+          document.body.append(t);
+          const c = [getComputedStyle(t).backgroundColor, getComputedStyle(t).color];
+          t.remove();
+          return c;
+        }),
+      );
+      await expect(page.locator('#tapHint')).toHaveText('Tap play when ready · space works too');
+      await expect(page.locator('#sub')).toBeHidden(); // no estimate of its own: nothing under play
+      // what comes next says how long the step that waits takes: Coming up on a computer, the line under it on a phone
+      const ahead = w > 1000 ? page.locator('#comingL li').first() : page.locator(timer === 'bar' ? '#pNext' : '#next');
+      await expect(ahead).toContainText('Hold the plank');
+      await expect(ahead).toContainText('~1:00');
+      await check(page, '#run');
+      await go.click();
+      await expect(page.locator('#big').getByRole('button', { name: 'Start: Hold the plank' })).toBeVisible();
+      await expect(page.locator('#sub')).toHaveText('~1:00');
+      if (w > 1000) await expect(page.locator('#comingL li').nth(1)).toContainText('Tap'); // Stand up
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
+});
+
 // A toast on the run screen (a device without voices says so as the workout starts) floats above Stop, Pause and Next
 // instead of over them (#229), upright on a phone and with the controls beside the step on a computer
 test.describe('a toast on the run screen', () => {

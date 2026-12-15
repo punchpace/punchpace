@@ -11,6 +11,7 @@ import {
   stepLen,
   timeLeft,
   toneMap,
+  waitEst,
 } from '../core/steps.js';
 
 const timed = (name, work, extra = {}) => ({ id: name, type: 'timed', name, work, ...extra });
@@ -186,6 +187,27 @@ describe('build: the steps a routine plays', () => {
     expect(stepLen(st[0])).toBe(Infinity);
     expect(timeLeft(st, 0, 0)).toBe(80);
     expect([hasEst(st), hasEst(st, 1)]).toEqual([true, false]);
+  });
+
+  it('a tap step shows its own estimate, not the default one (issue 290)', () => {
+    const st = build(
+      routine([{ id: 's', type: 'seq', name: 'S', work: 4, steps: 'Ready @tap\nBands @1:00 @tap\nGo @20' }], {
+        rounds: 2,
+        hold: 'rounds',
+      }),
+    );
+    expect(st[0]).toMatchObject({ type: 'wait', dur: 10, est: true, guess: true });
+    expect(st[1].guess).toBeUndefined();
+    // the second round's own Ready stands in for the hold between rounds (no double tap)
+    expect(st.map((s) => [s.label, waitEst(s)])).toEqual([
+      ['Ready', 0],
+      ['Bands', 60],
+      ['Go', 0],
+      ['Ready', 0],
+      ['Bands', 60],
+      ['Go', 0],
+    ]);
+    expect(waitEst({ type: 'wait', kind: 'prep', label: 'Next round', round: 2 })).toBe(0);
   });
 });
 

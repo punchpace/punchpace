@@ -3,7 +3,7 @@ import { does } from './actions.js';
 import { advance, boxStr, comboGap, drawCombo, guidedAt, secondCues, unbox } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
 import { isCopy, playsHere, restoreAs, runWhere } from '../core/windows.js';
-import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
+import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft, waitEst } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
@@ -648,7 +648,7 @@ function stepUI() {
   next.textContent = n
     ? n.type === 'wait'
       ? n.seq
-        ? `Next: ${n.label ? n.label + ' · ' : ''}tap to start`
+        ? `Next: ${n.label ? n.label + ' · ' : ''}${waitEst(n) ? takes(n) : 'tap to start'}`
         : `Next: ${n.label === 'Next round' ? `Round ${n.round} · ` : ''}${X.steps[i + 2] ? X.steps[i + 2].label + ' · ' : ''}tap to start`
       : `Next: ${n.label}${n.type === 'reps' ? ` · ${n.reps}×` : ` · ${fmt(n.dur)}`}`
     : 'Last one — finish strong';
@@ -657,24 +657,19 @@ function stepUI() {
   pNext.textContent = !ahead
     ? next.textContent
     : n2
-      ? `Then: ${n2.label}${n2.type === 'reps' ? ` · ${n2.reps}×` : n2.type === 'wait' ? '' : ` · ${fmt(n2.dur)}`}`
+      ? `Then: ${n2.label}${n2.type === 'wait' && !waitEst(n2) ? '' : ` · ${takes(n2)}`}`
       : 'Then the end';
   // Coming up (issue 193): the next four steps, each with its colour and how long, on a wide screen on its side
   const more = X.steps.slice(i + 1, i + 5);
   comingL.innerHTML = more.length
-    ? more
-        .map(
-          (m) =>
-            `<li><span class="ell">${esc(m.label)}</span><span>${m.type === 'wait' ? 'Tap' : m.type === 'reps' ? m.reps + '×' : fmt(m.dur)}</span></li>`,
-        )
-        .join('')
+    ? more.map((m) => `<li><span class="ell">${esc(m.label)}</span><span>${takes(m)}</span></li>`).join('')
     : '<li class="last"><span>Last one — finish strong</span></li>';
   // each step's colour as --sc, set here: the security policy blocks style="…" in HTML (#61)
   more.forEach((m, k) => comingL.children[k].style.setProperty('--sc', color(m)));
   const tgt = bar ? 'the number' : 'the circle';
   tapHint.textContent =
     s.type === 'wait'
-      ? `Tap ${tgt} when ready · space works too`
+      ? 'Tap play when ready · space works too'
       : s.type === 'reps' && s.mode === 'tap'
         ? `Tap ${tgt} for each ` + (s.counts > 1 ? 'count' : 'rep') + ' · space works too'
         : vnTxt(s);
@@ -683,7 +678,8 @@ function stepUI() {
   // so a bare number sits exactly in the middle of the ring
   stage.classList.toggle(
     'nosub',
-    s.type === 'time' && s.kind === 'work' && !(s.boxing && s.order === 'sequence') && !s.seq,
+    (s.type === 'time' && s.kind === 'work' && !(s.boxing && s.order === 'sequence') && !s.seq) ||
+      (s.type === 'wait' && !waitEst(s)),
   );
   stage.classList.toggle('cue', s.type === 'reps' && s.counts > 1 && s.display === 'both' && s.cues.length > 0);
   pips.innerHTML = s.type === 'reps' && s.reps <= 40 ? Array.from({ length: s.reps }, () => '<b></b>').join('') : '';
@@ -1089,16 +1085,31 @@ function fitText(el, size) {
     el.style.fontSize = Math.max(12, fs * 0.9) + 'px';
   }
 }
+/* what a step that waits for a tap starts: the sequence's move, the next round, or the step after it */
+function goName(i) {
+  const s = X.steps[i],
+    n = X.steps[i + 1];
+  if (s.seq) return s.label || s.blk;
+  if (s.label === 'Next round') return `Round ${s.round}`;
+  return n ? n.label : 'the next step';
+}
+// how long a step after this one takes, for Next, Then and Coming up: ~1:00 for a tap step with an estimate (issue 290)
+const takes = (m) =>
+  m.type === 'wait' ? (waitEst(m) ? `~${fmt(waitEst(m))}` : 'Tap') : m.type === 'reps' ? m.reps + '×' : fmt(m.dur);
 function render() {
   if (!X || !X.steps) return;
   const s = X.steps[X.i];
   let t = (X.t = Math.max(0, ((X.p ?? NOW()) - X.s0) / 1000)),
     frac = 0;
   if (s.type === 'wait') {
-    if (!big.querySelector('svg')) big.innerHTML = svgi('play', 96);
+    // one thing to tap where the number sits: play, in the routine's colour (issue 290). A button, so a screen reader and
+    // the keyboard find it; it has no action of its own: its click reaches #stage's tap, as a tap anywhere on it does
+    const name = `Start: ${goName(X.i)}`;
+    if (big.firstElementChild?.getAttribute('aria-label') !== name)
+      big.innerHTML = `<button type="button" id="go" class="${rc(X.r.color, 'orange')}" aria-label="${esc(name)}">${svgi('play')}</button>`;
     cueLine.textContent = '';
-    sub.textContent = 'tap to start';
-    fitBig();
+    const est = waitEst(s);
+    sub.textContent = est ? `~${fmt(est)}` : '';
   } else if (s.type === 'time') {
     const left = Math.max(0, s.dur - t);
     big.textContent = fmt(left);

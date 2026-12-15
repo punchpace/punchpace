@@ -1785,7 +1785,7 @@ label + input[type='range'] {
   flex: 0 1 auto;
   container-type: size;
 }
-#stage svg {
+#stage > svg {
   position: absolute;
   inset: 0;
   transform: rotate(-90deg);
@@ -1868,16 +1868,30 @@ label + input[type='range'] {
   flex-direction: column;
   justify-content: center;
 }
-#big .ic {
-  position: static;
-  inset: auto;
-  transform: none;
-  width: 0.8em;
-  height: 0.8em;
-  display: block;
+/* a step that waits for a tap: one thing to tap where the number sits, play on a disc in the routine's colour (issue 290),
+   about as tall as the digits. A run-screen control, sized to the screen like the number, so not a text button */
+#go {
+  font-size: inherit;
+  width: 0.85em;
+  height: 0.85em;
+  min-height: 0;
+  padding: 0;
   margin: 0 auto;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-round);
+  background: var(--c);
+  color: var(--on-accent);
 }
-#big:has(.ic) {
+#go:hover {
+  background: var(--c);
+}
+#go .ic {
+  width: 0.42em;
+  height: 0.42em;
+}
+#big:has(#go) {
   margin: 0;
 }
 #sub {
@@ -2147,7 +2161,7 @@ label + input[type='range'] {
 #run[data-timer='bar'] #stage.nosub {
   --over-under: calc(1rem + 16px); /* no line under it */
 }
-#run[data-timer='bar'] #stage svg {
+#run[data-timer='bar'] #stage > svg {
   display: none;
 }
 #run[data-timer='bar'] #stage .center {
@@ -2187,7 +2201,7 @@ label + input[type='range'] {
   letter-spacing: -0.03em;
   margin: var(--space-1) 0 0;
 }
-#run[data-timer='bar'] #big .ic {
+#run[data-timer='bar'] #go {
   margin: 0;
 }
 #run[data-timer='bar'] #cueLine {
