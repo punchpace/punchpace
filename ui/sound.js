@@ -84,7 +84,8 @@ function bell() {
   if (silentHere()) return;
   [0, 0.18, 0.36].forEach((t) => setTimeout(() => beep(1320, 0.35, 'triangle'), t * 1000));
 }
-/* In the background (another app, screen off) the browser stops the timer loop. So the beeps of what comes next are queued
+/* In the background (another app or tab, screen off) the browser stops the timer loop, or (Firefox) slows it down, and the
+   loop then waits while this queue plays (ui/runner.js loop). So the beeps of what comes next are queued
    on the audio clock, which keeps playing on Android and computers (an iPhone pauses web apps). Speech can't be queued; Tones only
    combo calls can: they are drawn ahead (X.bq) and the loop goes on from them back in view.
    A near-silent tone (until the last queued beep) keeps the page counted as playing sound, so it isn't put to sleep.

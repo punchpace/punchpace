@@ -1,5 +1,6 @@
 /* Browser test: the built app loads without errors, a new routine can be made, started and stopped, and the app still
    opens offline. Catches what the core/ tests can't: a broken ui/ module, index.html, sw.js or security policy. */
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 // New routine is on the Routines page (#207): opened from Home's All routines, unless it is open already
@@ -68,6 +69,83 @@ test('make a routine, run it, open the app offline', async ({ page, context }) =
   await page.reload();
   await expect(page.locator('#list')).toContainText('Browser test');
   await context.setOffline(false);
+});
+
+/* In the background the page queues the coming beeps on the audio clock (bgOn in ui/sound.js). Firefox keeps the run
+   loop going there, slowed down, and its beeps doubled the queued ones (#295). Here the page says it is hidden while its
+   loop keeps running, as in Firefox: every beep must come from the queue, once, and coming back repeats none */
+test('a workout in a background tab beeps once per count, also where the run loop keeps going', async ({ page }) => {
+  const demo = JSON.parse(readFileSync(new URL('../../docs/screenshots/demo.json', import.meta.url), 'utf8'));
+  await page.addInitScript((routines) => {
+    if (localStorage.getItem('rf2_routines') === null) localStorage.setItem('rf2_routines', JSON.stringify(routines));
+    // a page that says it is hidden whenever the test wants (window.__hidden), without the browser stopping anything
+    window.__hidden = false;
+    Object.defineProperty(Document.prototype, 'hidden', { get: () => window.__hidden, configurable: true });
+    Object.defineProperty(Document.prototype, 'visibilityState', {
+      get: () => (window.__hidden ? 'hidden' : 'visible'),
+      configurable: true,
+    });
+    // every beep: when it sounds (audio clock), its pitch, whether it was queued for the background, and whether it was
+    // stopped before it sounded (bgOff). The near-silent 50 Hz tone that keeps the page awake isn't a beep
+    const B = (window.__beeps = []),
+      start = OscillatorNode.prototype.start,
+      stop = OscillatorNode.prototype.stop;
+    OscillatorNode.prototype.start = function (when) {
+      window.__ctx = this.context;
+      if (this.frequency.value !== 50)
+        B.push(
+          (this.__b = {
+            at: when || this.context.currentTime,
+            f: this.frequency.value,
+            hidden: window.__hidden,
+            back: window.__back, // started after the page came back in view
+            queued: /bgOn/.test(new Error().stack),
+          }),
+        );
+      return start.apply(this, arguments);
+    };
+    OscillatorNode.prototype.stop = function (when) {
+      if (when === undefined && this.__b && this.__b.at > this.context.currentTime) this.__b.cut = true;
+      return stop.apply(this, arguments);
+    };
+  }, demo.routines);
+  const vis = (hidden) =>
+    page.evaluate((h) => {
+      window.__hidden = h;
+      if (!h) window.__back = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
+  await page.goto('./');
+  await page.locator(`[data-on="click:startRun"][data-args='["p-burpees12"]']`).first().click();
+  await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+  const n = (f) => page.evaluate(f);
+  // a beep of the get-ready countdown played in view; then hidden until four queued beeps have sounded (the end of
+  // the countdown and the first counts of the guided reps); then back until the run loop beeps again
+  await expect.poll(() => n(() => window.__beeps.length), { timeout: 15000 }).toBeGreaterThan(0);
+  await vis(true);
+  await expect
+    .poll(() => n(() => window.__beeps.filter((b) => b.queued && b.at < window.__ctx.currentTime).length), {
+      timeout: 10000,
+    })
+    .toBeGreaterThanOrEqual(4);
+  await vis(false);
+  await expect
+    .poll(() => n(() => window.__beeps.filter((b) => !b.hidden && b.back).length), { timeout: 10000 })
+    .toBeGreaterThan(0);
+
+  const beeps = await page.evaluate(() => window.__beeps);
+  const queued = beeps.filter((b) => b.queued);
+  expect(queued.length, 'beeps queued in the background').toBeGreaterThan(0);
+  expect(
+    beeps.filter((b) => b.hidden && !b.queued),
+    'beeps from the run loop while hidden',
+  ).toEqual([]);
+  // what is heard: no beep of the same pitch twice within a fraction of a second (a step's start and its first count
+  // sound together on purpose, at two pitches)
+  const heard = beeps.filter((b) => !b.cut).sort((a, b) => a.at - b.at);
+  const twice = heard.filter((b, i) => heard.slice(0, i).some((a) => a.f === b.f && b.at - a.at < 0.3));
+  expect(twice, 'beeps heard twice').toEqual([]);
 });
 
 test('usage counts: only event names wait on the device, nothing is sent from here, and Settings turns them off', async ({
