@@ -140,7 +140,8 @@ The checks catch some of these; the rest break the app for real users if missed.
   The database only accepts the keys, types and sizes listed in `database.rules.json`.
   Add the new field there with a test in `test/rules/`, or its writes are refused.
 - **Changing the routine format:** update `schema/routine.schema.json`, add a migration in `core/routine.js` and bump the version, so old routines, exports and other devices keep working.
-  Devices on an older version leave a routine with a newer version as it is (read-only), but only from the version that has that guard on: a format change ships at least a month after it went live.
+  Devices on an older version leave a routine with a newer version as it is (read-only), but only from the version that has that guard on.
+  Once other people use the app, a format change ships at least a month after the guard went live; while there is one user, once each of their devices has opened the app since.
 - **Design tokens, not hard-coded values:** colours by role (`--text-muted`), spacing on the 4px grid (`--space-3`), the type scale (`--fs-sm`).
   Vertical gaps follow how closely things belong together: 4, 8, 12, 20 or 24px, each with one meaning (`design/README.md`), set by the parent's `gap`, not by margins.
   There are two modes, light and dark: check a change in both.

@@ -78,7 +78,8 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - Never rename storage keys (`rf2_*`) or synced paths (`users/<uid>/v2/…`, `users/<uid>/run`, and the old `users/<uid>/doc`, read once to move an account): it would lose people's data.
 - Sync stores one item per routine and workout, and the database rules accept only known keys, types and sizes: a new synced field or path needs a rule and a test in `test/rules/`, or its writes are refused (details in `.claude/rules/cloud.md`).
 - Changing the routine data shape: update `schema/routine.schema.json`, add a step to `MIGRATIONS` in `core/routine.js` and bump `CV` (the schema's `cv`), so old routines, exports and other synced devices keep working.
-  Ship a format change only after the newer-version guard (`isNewer`) has been live for at least a month.
+  The newer-version guard (`isNewer`) keeps an older device from overwriting a newer routine, but only once that device has it.
+  While PunchPace has one user, a format change ships once each of their devices has opened the app since the guard went live (28 Nov 2026); once others use it (from the soft launch, #99), only after the guard has been live for at least a month.
 - No unclaimed names (domains, organizations, handles) in issues, PRs, commits or code: keep them on _Platforms & accounts_ in Notion until they're claimed.
 - Use the design tokens, never hard-coded values: colours by role (`--text-muted`, `--surface`, `--accent-text`, `--routine-blue`), spacing on the 4px grid (`--space-3`) with vertical gaps by relationship (4, 8, 12, 20, 24: `design/README.md`), the type scale (`--fs-sm`), `--radius-*`, `--duration-*`.
   Follow the rules in `design/README.md` (contrast, scales, touch targets); `test/tokens.test.js` checks the colour ones.

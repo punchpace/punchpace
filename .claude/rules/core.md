@@ -47,5 +47,5 @@ Tests run in the `Europe/Amsterdam` time zone (`vitest.config.js`) because dates
 ## The routine format
 
 A device on an older version leaves a routine with a higher `cv` exactly as it is (`isNewer`: `norm` and `canon` pass it through; it opens read-only and can't be started, archived or skipped; #155).
-That's why a format change ships only after the guard has been live for at least a month.
+That's why a format change ships only once every device that syncs has the guard: while PunchPace has one user, once each of their devices has opened the app since the guard went live (28 Nov 2026); once others use it (#99), after the guard has been live for at least a month.
 Sync merges across devices (`core/merge.js`), so new fields need a sensible merge.
