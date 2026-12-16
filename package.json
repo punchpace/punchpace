@@ -22,7 +22,7 @@
     "stats": "node scripts/stats.js",
     "typecheck": "tsc -p .",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
-    "tokens": "node design/tokens.js && prettier --write tokens.css"
+    "tokens": "node design/tokens.js && node design/guide.js && prettier --write tokens.css"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

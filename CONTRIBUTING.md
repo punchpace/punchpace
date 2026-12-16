@@ -99,7 +99,7 @@ Run it before every commit; CI runs it too and a red check blocks the merge.
 - `npm run test:rules` tests the database security rules in the Firebase emulator (needs Java 11 or newer).
 - `npm run stats` shows the usage counts per day (project members only: `npx firebase-tools login` once).
   Run it when you change `database.rules.json`; CI runs it on every pull request, and after a merge to `main` publishes the rules just before the app.
-- `npm run tokens` writes `tokens.css` after you change `design/tokens.json`.
+- `npm run tokens` writes `tokens.css` and the style guide (`design.html`) after you change `design/tokens.json`.
 - `npm run screenshots` rebuilds the README screenshots in `docs/screenshots/` (a phone, a tablet and a computer, in light and dark) with the demo routines in `docs/screenshots/demo.json`.
   Run it when you change a screen the README shows (home, run, editor, week), look at the new pictures and commit them.
 
@@ -116,6 +116,7 @@ Add or update its tests in `test/` (one file per module), and give new exported 
   It calls into `core/`, never the other way round.
 - `cloud.js`: sign-in and sync (Firebase), loaded only when needed.
 - `design/`: the design tokens (`tokens.json`) and the design rules ([`design/README.md`](design/README.md)).
+  To see them, open the style guide: [punchpace.app/design.html](https://punchpace.app/design.html), or `/design.html` on `npm run dev`.
 - `schema/routine.schema.json`: the routine format.
 - [`docs/multi-device.md`](docs/multi-device.md): how a running workout behaves on several devices and windows, with its edge cases.
   Read it before changing the run screen or sync of a running workout, and keep it up to date.

@@ -529,6 +529,70 @@ const underButtons = (page) =>
     return out;
   });
 
+// The style guide (design.html, #291): a page of its own, deployed with the app. Its samples are the app's components,
+// so the same rules hold: taps of 44px, no WCAG problems in either mode, nothing sideways at 200% text, and its spacing
+// says how things belong together (design/README.md): 24px between sections, 20px between groups, 8px under a heading
+test.describe('the style guide', () => {
+  // the space between each element and the next one in the same parent, for the elements matching sel
+  const gaps = (page, sel) =>
+    page.$$eval(sel, (els) =>
+      els.flatMap((e) =>
+        e.nextElementSibling
+          ? [Math.round(e.nextElementSibling.getBoundingClientRect().top - e.getBoundingClientRect().bottom)]
+          : [],
+      ),
+    );
+
+  for (const [name, viewport] of [
+    ['a phone', { width: 375, height: 812 }],
+    ['a computer', { width: 1280, height: 800 }],
+  ])
+    for (const mode of ['Light', 'Dark'])
+      test(`on ${name}, ${mode.toLowerCase()}: taps, contrast and names`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('./design.html');
+        await page.getByRole('radio', { name: mode }).click();
+        await expect(page.locator('html')).toHaveAttribute('data-mode', mode.toLowerCase());
+        await check(page, 'main');
+      });
+
+  test('the mode switch changes the colours, and Device follows the phone', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('./design.html');
+    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const dark = await bg();
+    await page.getByRole('radio', { name: 'Light' }).click();
+    expect(await bg()).not.toBe(dark);
+    await expect(page.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: 'Device' }).click();
+    expect(await bg()).toBe(dark);
+  });
+
+  test('every swatch shows its colour', async ({ page }) => {
+    await page.goto('./design.html');
+    const empty = await page.$$eval('[data-bg]', (els) =>
+      els.filter((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)').map((e) => e.dataset.bg),
+    );
+    // --shadow and --scrim are see-through on purpose, but never fully
+    expect(empty).toEqual([]);
+  });
+
+  test('spacing by relationship: 24px between sections, 20px between groups, 8px under a heading', async ({ page }) => {
+    await page.goto('./design.html');
+    expect(new Set(await gaps(page, '.sg > *'))).toEqual(new Set([24]));
+    expect(new Set(await gaps(page, '.sggs > .sgg'))).toEqual(new Set([20]));
+    expect(new Set(await gaps(page, '.sgsec > h2, .sgg > h3'))).toEqual(new Set([8]));
+  });
+
+  test('text at 200% on a 320px screen: nothing sticks out sideways', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await page.goto('./design.html');
+    expect(await sideways(page, 'main')).toEqual([]);
+  });
+});
+
 test.describe('home on a 384px phone screen', () => {
   test.use({ viewport: { width: 384, height: 832 } });
 

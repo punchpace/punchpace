@@ -26,7 +26,7 @@ npm run stats                                # usage counts per day from the liv
 npm run test:e2e                             # browser test: builds _site, makes and runs a routine at phone size, reloads offline (once: npx playwright install chromium)
 npm run screenshots                          # rebuild the README screenshots in docs/screenshots/ (phone, tablet, computer)
 npm run format                               # apply Prettier
-npm run tokens                               # write tokens.css after changing design/tokens.json
+npm run tokens                               # write tokens.css and the style guide (design.html) after changing design/tokens.json
 npm run dev                                  # dev server at http://localhost:8000: the repo as is, live reload, no offline cache
 node scripts/serve.js --build                # build _site and serve it as deployed, offline worker included (what test:e2e uses)
 bash build.sh _site                          # build the site only (decodes icons/fonts from base64)
@@ -50,7 +50,8 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - `core/`: app logic with no DOM or browser APIs, so it runs in Node; type-checked through JSDoc (`tsconfig.json`).
 - `ui/`: everything on screen and on the device: views, editor (`outline.js`), run screen (`runner.js`), settings, history, sound and voice, storage, sync.
 - `cloud.js`: Firebase Auth and Realtime Database, loaded only after sign-in or opening Settings; access is limited by `database.rules.json`.
-- `design/`: the design tokens (`tokens.json`), the script that writes `tokens.css` from them, and the design rules (`design/README.md`).
+- `design/`: the design tokens (`tokens.json`), the script that writes `tokens.css` from them, the one that writes the style guide (`guide.js`), and the design rules (`design/README.md`).
+  `design.html` is the style guide, deployed at https://punchpace.app/design.html: every token and the real components, generated (never edit it), with its own script `design.js`.
 - `schema/routine.schema.json`: the routine format (JSON Schema), versioned by `cv`; served with the site.
 - `docs/multi-device.md`: how a running workout behaves across devices and windows.
   Read it before changing `ui/runner.js` or the run parts of `ui/sync.js`, and update it with them.
