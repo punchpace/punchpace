@@ -9,6 +9,7 @@ import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
 import { COLORS, NEWER, esc, rc, svgi, toast } from './html.js';
 import {
+  BG,
   BGT,
   SAYB,
   SV,
@@ -821,10 +822,15 @@ function loop() {
     LOOP = false;
     return;
   }
-  if (X.p == null) catchUp(NOW());
-  if (X && X.steps) {
-    if (X.p == null) tick();
-    if (X && X.steps) render();
+  // In the background the beeps are queued on the audio clock (bgOn), and they are the sound. Chrome and Android stop
+  // this loop there, but Firefox keeps it going, slowed down: playing its beeps too doubled every count (issue 295). So it
+  // waits, and back in view the page catches up from the clock (ui/main.js)
+  if (!(document.hidden && BG.length)) {
+    if (X.p == null) catchUp(NOW());
+    if (X && X.steps) {
+      if (X.p == null) tick();
+      if (X && X.steps) render();
+    }
   }
   requestAnimationFrame(loop);
 }
