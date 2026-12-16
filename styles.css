@@ -3299,6 +3299,7 @@ dialog.ask .choice p {
 }
 .sg a {
   color: var(--accent-text);
+  overflow-wrap: anywhere; /* a file name like design/README.md has no break of its own: at 200% text it's wider than a phone */
 }
 .sghead,
 .sgsec,
