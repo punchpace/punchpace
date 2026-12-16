@@ -9,8 +9,9 @@ PunchPace's colours, spacing, type sizes, radii and animation durations live in 
     Only the theme uses these.
   - **theme**: what each value is _for_ (`text-muted`, `surface-raised`, `step.rest`, `routine.blue`, `tone.jab`) and the scales (`space`, `fontSize`, `radius`, `duration`, `font`).
     The app only uses these.
-- `npm run tokens` writes `tokens.css` (one CSS custom property per theme token).
-  Edit `tokens.json`, never `tokens.css`; a test fails if they differ.
+- `npm run tokens` writes `tokens.css` (one CSS custom property per theme token) and the style guide, `design.html` (from `guide.js`).
+  Edit `tokens.json`, never `tokens.css` or `design.html`; a test fails if they differ.
+- The style guide shows every token in both modes, with its contrast, and the app's real components: [punchpace.app/design.html](https://punchpace.app/design.html).
 - CSS uses them as `var(--…)`: colours by name (`--text-muted`, `--routine-blue`, `--tone-jab`), the scales with a prefix (`--space-3`, `--fs-sm`, `--radius-md`, `--duration-fast`, `--font-display`).
 - JS in `ui/` refers to tokens the same way (`var(--routine-blue)`, `toneColor(i)`, `tint(colour, 13)` for a see-through version).
   `core/` has no colours at all.

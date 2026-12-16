@@ -1,0 +1,616 @@
+<!doctype html>
+<!-- Generated from design/tokens.json by npm run tokens (design/guide.js): edit those, not this file. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <title>Design system · PunchPace</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="design.js"></script>
+  </head>
+  <body>
+    <main class="sg">
+    <div class="sghead">
+      <p class="links"><a href="./">← PunchPace</a></p>
+      <h1>Design system</h1>
+      <p class="muted">The colours, type, spacing and components PunchPace is built from, drawn with the app’s own styles.</p>
+      <p class="links"><a href="https://github.com/punchpace/punchpace/blob/main/design/README.md">The rules for using them: design/README.md</a></p>
+      <div id="sgMode" class="seg" role="radiogroup" aria-label="Mode">
+        <button type="button" role="radio" data-mode="">Device</button
+        ><button type="button" role="radio" data-mode="light">Light</button
+        ><button type="button" role="radio" data-mode="dark">Dark</button>
+      </div>
+    </div>
+    <section class="sgsec" aria-labelledby="sgColour">
+      <h2 id="sgColour">Colour</h2>
+      <div class="sggs">
+      <div class="sgg">
+        <h3 class="sech">Surfaces</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--bg">
+            <span class="sgsw" data-bg="--bg"></span>
+            <span class="sgtx"><code>--bg</code><span class="muted">#111110 dark · #fafaf7 light</span><span class="muted">Page and input background</span></span>
+          </li>
+          <li class="sgrow" data-token="--surface">
+            <span class="sgsw" data-bg="--surface"></span>
+            <span class="sgtx"><code>--surface</code><span class="muted">#1c1b1a dark · #f0efea light</span><span class="muted">Cards, buttons</span></span>
+          </li>
+          <li class="sgrow" data-token="--surface-raised">
+            <span class="sgsw" data-bg="--surface-raised"></span>
+            <span class="sgtx"><code>--surface-raised</code><span class="muted">#262523 dark · #e6e5df light</span><span class="muted">Hover, a lifted card</span></span>
+          </li>
+          <li class="sgrow" data-token="--tint-1">
+            <span class="sgsw" data-bg="--tint-1"></span>
+            <span class="sgtx"><code>--tint-1</code><span class="muted">rgba(242, 239, 227, 0.06) dark · rgba(20, 20, 20, 0.05) light</span><span class="muted">Faint fill on a dark background</span></span>
+          </li>
+          <li class="sgrow" data-token="--tint-2">
+            <span class="sgsw" data-bg="--tint-2"></span>
+            <span class="sgtx"><code>--tint-2</code><span class="muted">rgba(242, 239, 227, 0.12) dark · rgba(20, 20, 20, 0.1) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tint-3">
+            <span class="sgsw" data-bg="--tint-3"></span>
+            <span class="sgtx"><code>--tint-3</code><span class="muted">rgba(242, 239, 227, 0.28) dark · rgba(20, 20, 20, 0.22) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--selection">
+            <span class="sgsw" data-bg="--selection"></span>
+            <span class="sgtx"><code>--selection</code><span class="muted">rgba(255, 75, 22, 0.4) dark · rgba(196, 57, 11, 0.25) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--shadow">
+            <span class="sgsw" data-bg="--shadow"></span>
+            <span class="sgtx"><code>--shadow</code><span class="muted">rgba(0, 0, 0, 0.5) dark · rgba(0, 0, 0, 0.18) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--scrim">
+            <span class="sgsw" data-bg="--scrim"></span>
+            <span class="sgtx"><code>--scrim</code><span class="muted">rgba(0, 0, 0, 0.6) dark · rgba(0, 0, 0, 0.4) light</span><span class="muted">Behind a dialog</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Lines</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--border">
+            <span class="sgsw" data-bg="--border"></span>
+            <span class="sgtx"><code>--border</code><span class="muted">rgba(242, 239, 227, 0.13) dark · rgba(20, 20, 20, 0.12) light</span><span class="muted">Cards, buttons, dividers: decoration only</span></span>
+          </li>
+          <li class="sgrow" data-token="--border-control">
+            <span class="sgsw" data-bg="--border-control"></span>
+            <span class="sgtx"><code>--border-control</code><span class="muted">rgba(242, 239, 227, 0.4) dark · rgba(20, 20, 20, 0.5) light</span><span class="muted">The edge of a field (input, select, text area): at least 3:1, since it shows where to type</span><span class="muted">Against the page and cards: 3.3:1 dark · 3.2:1 light (needs 3:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--focus">
+            <span class="sgsw" data-bg="--focus"></span>
+            <span class="sgtx"><code>--focus</code><span class="muted">#ff4b16 dark · #c4390b light</span><span class="muted">Against the page and cards: 4.5:1 dark · 4.2:1 light (needs 3:1)</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Text</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--text">
+            <span class="sgsw" data-bg="--text"></span>
+            <span class="sgtx"><code>--text</code><span class="muted">#f2efe3 dark · #141414 light</span><span class="muted">As text: 13.2:1 dark · 14.5:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--text-muted">
+            <span class="sgsw" data-bg="--text-muted"></span>
+            <span class="sgtx"><code>--text-muted</code><span class="muted">#9d9a90 dark · #67665f light</span><span class="muted">Secondary text, labels</span><span class="muted">As text: 5.4:1 dark · 4.5:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--accent-text">
+            <span class="sgsw" data-bg="--accent-text"></span>
+            <span class="sgtx"><code>--accent-text</code><span class="muted">#ff6838 dark · #a8300a light</span><span class="muted">Text in the accent colour: lighter than the accent, so it stays readable on every surface</span><span class="muted">As text: 5.3:1 dark · 5.3:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--danger-text">
+            <span class="sgsw" data-bg="--danger-text"></span>
+            <span class="sgtx"><code>--danger-text</code><span class="muted">#ff6b77 dark · #b91c1c light</span><span class="muted">Text: delete, errors</span><span class="muted">As text: 5.5:1 dark · 5.1:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--on-accent">
+            <span class="sgsw" data-bg="--on-accent"></span>
+            <span class="sgtx"><code>--on-accent</code><span class="muted">#111110 dark · #ffffff light</span><span class="muted">Text and icons on the accent, a routine colour or a step colour</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Accent</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--accent">
+            <span class="sgsw" data-bg="--accent"></span>
+            <span class="sgtx"><code>--accent</code><span class="muted">#ff4b16 dark · #c4390b light</span><span class="muted">Main actions, the current thing, brand slash</span><span class="muted">Text on it: 5.6:1 dark · 5.3:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--accent-hover">
+            <span class="sgsw" data-bg="--accent-hover"></span>
+            <span class="sgtx"><code>--accent-hover</code><span class="muted">#ff6838 dark · #a8300a light</span></span>
+          </li>
+          <li class="sgrow" data-token="--accent-soft">
+            <span class="sgsw" data-bg="--accent-soft"></span>
+            <span class="sgtx"><code>--accent-soft</code><span class="muted">rgba(255, 75, 22, 0.12) dark · rgba(196, 57, 11, 0.1) light</span><span class="muted">Background of a note or badge in the accent</span></span>
+          </li>
+          <li class="sgrow" data-token="--accent-line">
+            <span class="sgsw" data-bg="--accent-line"></span>
+            <span class="sgtx"><code>--accent-line</code><span class="muted">rgba(255, 75, 22, 0.3) dark · rgba(196, 57, 11, 0.3) light</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">States</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--success">
+            <span class="sgsw" data-bg="--success"></span>
+            <span class="sgtx"><code>--success</code><span class="muted">#3ddc84 dark · #166534 light</span><span class="muted">Done, matches</span><span class="muted">As text: 8.5:1 dark · 5.6:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--warning">
+            <span class="sgsw" data-bg="--warning"></span>
+            <span class="sgtx"><code>--warning</code><span class="muted">#ff6838 dark · #a8300a light</span><span class="muted">Text: needs attention, still works</span><span class="muted">As text: 5.3:1 dark · 5.3:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--notice">
+            <span class="sgsw" data-bg="--notice"></span>
+            <span class="sgtx"><code>--notice</code><span class="muted">#ffc93c dark · #854d0e light</span><span class="muted">Account messages</span><span class="muted">As text: 9.9:1 dark · 5.4:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--danger">
+            <span class="sgsw" data-bg="--danger"></span>
+            <span class="sgtx"><code>--danger</code><span class="muted">#ff4d5e dark · #dc2626 light</span><span class="muted">Fill: errors</span></span>
+          </li>
+          <li class="sgrow" data-token="--danger-surface">
+            <span class="sgsw" data-bg="--danger-surface"></span>
+            <span class="sgtx"><code>--danger-surface</code><span class="muted">#3a2020 dark · #fdecec light</span></span>
+          </li>
+          <li class="sgrow" data-token="--danger-border">
+            <span class="sgsw" data-bg="--danger-border"></span>
+            <span class="sgtx"><code>--danger-border</code><span class="muted">#e06c6c dark · #dc2626 light</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Logo</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--logo-word">
+            <span class="sgsw" data-bg="--logo-word"></span>
+            <span class="sgtx"><code>--logo-word</code><span class="muted">#f2efe3 dark · #141414 light</span><span class="muted">Logo: the light parts</span></span>
+          </li>
+          <li class="sgrow" data-token="--logo-mark">
+            <span class="sgsw" data-bg="--logo-mark"></span>
+            <span class="sgtx"><code>--logo-mark</code><span class="muted">#ff4b16 in both modes</span><span class="muted">Logo: the orange parts</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">History heatmap</h3>
+        <p class="muted">History heatmap: workouts per day, none to most</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--heat-0">
+            <span class="sgsw" data-bg="--heat-0"></span>
+            <span class="sgtx"><code>--heat-0</code><span class="muted">rgba(242, 239, 227, 0.06) dark · rgba(20, 20, 20, 0.06) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--heat-1">
+            <span class="sgsw" data-bg="--heat-1"></span>
+            <span class="sgtx"><code>--heat-1</code><span class="muted">rgba(255, 75, 22, 0.38) dark · rgba(196, 57, 11, 0.35) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--heat-2">
+            <span class="sgsw" data-bg="--heat-2"></span>
+            <span class="sgtx"><code>--heat-2</code><span class="muted">rgba(255, 75, 22, 0.68) dark · rgba(196, 57, 11, 0.65) light</span></span>
+          </li>
+          <li class="sgrow" data-token="--heat-3">
+            <span class="sgsw" data-bg="--heat-3"></span>
+            <span class="sgtx"><code>--heat-3</code><span class="muted">#ff4b16 dark · #c4390b light</span></span>
+          </li>
+          <li class="sgrow" data-token="--heat-log">
+            <span class="sgsw" data-bg="--heat-log"></span>
+            <span class="sgtx"><code>--heat-log</code><span class="muted">rgba(242, 239, 227, 0.28) dark · rgba(20, 20, 20, 0.24) light</span><span class="muted">Logged only</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Steps</h3>
+        <p class="muted">Run screen: work uses the routine's colour</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--step-prep">
+            <span class="sgsw" data-bg="--step-prep"></span>
+            <span class="sgtx"><code>--step-prep</code><span class="muted">#9d9a90 dark · #67665f light</span><span class="muted">Text on it: 6.7:1 dark · 5.7:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--step-rest">
+            <span class="sgsw" data-bg="--step-rest"></span>
+            <span class="sgtx"><code>--step-rest</code><span class="muted">#46a171 dark · #15803d light</span><span class="muted">Text on it: 5.9:1 dark · 5.0:1 light (needs 4.5:1)</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Routine colours</h3>
+        <p class="muted">Colours a routine can have (its color field)</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--routine-orange">
+            <span class="sgsw" data-bg="--routine-orange"></span>
+            <span class="sgtx"><code>--routine-orange</code><span class="muted">#ff4b16 dark · #c4390b light</span><span class="muted">Text on it: 5.6:1 dark · 5.3:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-red">
+            <span class="sgsw" data-bg="--routine-red"></span>
+            <span class="sgtx"><code>--routine-red</code><span class="muted">#ff4d5e dark · #dc2626 light</span><span class="muted">Text on it: 5.8:1 dark · 4.8:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-blue">
+            <span class="sgsw" data-bg="--routine-blue"></span>
+            <span class="sgtx"><code>--routine-blue</code><span class="muted">#4d94ff dark · #2563eb light</span><span class="muted">Text on it: 6.2:1 dark · 5.1:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-green">
+            <span class="sgsw" data-bg="--routine-green"></span>
+            <span class="sgtx"><code>--routine-green</code><span class="muted">#3ddc84 dark · #15803d light</span><span class="muted">Text on it: 10.5:1 dark · 5.0:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-purple">
+            <span class="sgsw" data-bg="--routine-purple"></span>
+            <span class="sgtx"><code>--routine-purple</code><span class="muted">#a97bff dark · #7c3aed light</span><span class="muted">Text on it: 6.2:1 dark · 5.6:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-yellow">
+            <span class="sgsw" data-bg="--routine-yellow"></span>
+            <span class="sgtx"><code>--routine-yellow</code><span class="muted">#ffc93c dark · #a16207 light</span><span class="muted">Text on it: 12.3:1 dark · 4.9:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-teal">
+            <span class="sgsw" data-bg="--routine-teal"></span>
+            <span class="sgtx"><code>--routine-teal</code><span class="muted">#22cce0 dark · #0e7490 light</span><span class="muted">Text on it: 9.7:1 dark · 5.3:1 light (needs 4.5:1)</span></span>
+          </li>
+          <li class="sgrow" data-token="--routine-pink">
+            <span class="sgsw" data-bg="--routine-pink"></span>
+            <span class="sgtx"><code>--routine-pink</code><span class="muted">#ff5caa dark · #be185d light</span><span class="muted">Text on it: 6.6:1 dark · 6.0:1 light (needs 4.5:1)</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Boxing tones</h3>
+        <p class="muted">Boxing move tags, the same colour as the move's tone: known moves by id (core/steps.js MOVES), then other moves in order</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--tone-jab">
+            <span class="sgsw" data-bg="--tone-jab"></span>
+            <span class="sgtx"><code>--tone-jab</code><span class="muted">#4d94ff dark · #2563eb light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-cross">
+            <span class="sgsw" data-bg="--tone-cross"></span>
+            <span class="sgtx"><code>--tone-cross</code><span class="muted">#ff4d5e dark · #b91c1c light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-lead_hook">
+            <span class="sgsw" data-bg="--tone-lead_hook"></span>
+            <span class="sgtx"><code>--tone-lead_hook</code><span class="muted">#ffc93c dark · #a16207 light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-rear_hook">
+            <span class="sgsw" data-bg="--tone-rear_hook"></span>
+            <span class="sgtx"><code>--tone-rear_hook</code><span class="muted">#ff9f43 dark · #c2410c light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-lead_uppercut">
+            <span class="sgsw" data-bg="--tone-lead_uppercut"></span>
+            <span class="sgtx"><code>--tone-lead_uppercut</code><span class="muted">#3ddc84 dark · #15803d light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-rear_uppercut">
+            <span class="sgsw" data-bg="--tone-rear_uppercut"></span>
+            <span class="sgtx"><code>--tone-rear_uppercut</code><span class="muted">#22cce0 dark · #0e7490 light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-slip">
+            <span class="sgsw" data-bg="--tone-slip"></span>
+            <span class="sgtx"><code>--tone-slip</code><span class="muted">#c4b5fd dark · #6d28d9 light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-duck">
+            <span class="sgsw" data-bg="--tone-duck"></span>
+            <span class="sgtx"><code>--tone-duck</code><span class="muted">#a78bfa dark · #7c3aed light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-roll">
+            <span class="sgsw" data-bg="--tone-roll"></span>
+            <span class="sgtx"><code>--tone-roll</code><span class="muted">#8b9cff dark · #4f46e5 light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-1">
+            <span class="sgsw" data-bg="--tone-free-1"></span>
+            <span class="sgtx"><code>--tone-free-1</code><span class="muted">#ff5caa dark · #be185d light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-2">
+            <span class="sgsw" data-bg="--tone-free-2"></span>
+            <span class="sgtx"><code>--tone-free-2</code><span class="muted">#a3e635 dark · #4d7c0f light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-3">
+            <span class="sgsw" data-bg="--tone-free-3"></span>
+            <span class="sgtx"><code>--tone-free-3</code><span class="muted">#fdba74 dark · #b45309 light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-4">
+            <span class="sgsw" data-bg="--tone-free-4"></span>
+            <span class="sgtx"><code>--tone-free-4</code><span class="muted">#e879f9 dark · #a21caf light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-5">
+            <span class="sgsw" data-bg="--tone-free-5"></span>
+            <span class="sgtx"><code>--tone-free-5</code><span class="muted">#5eead4 dark · #0f766e light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-6">
+            <span class="sgsw" data-bg="--tone-free-6"></span>
+            <span class="sgtx"><code>--tone-free-6</code><span class="muted">#fca5a5 dark · #b91c1c light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-7">
+            <span class="sgsw" data-bg="--tone-free-7"></span>
+            <span class="sgtx"><code>--tone-free-7</code><span class="muted">#93c5fd dark · #1d4ed8 light</span></span>
+          </li>
+          <li class="sgrow" data-token="--tone-free-8">
+            <span class="sgsw" data-bg="--tone-free-8"></span>
+            <span class="sgtx"><code>--tone-free-8</code><span class="muted">#fde68a dark · #854d0e light</span></span>
+          </li>
+        </ul>
+      </div>
+      </div>
+    </section>
+    <section class="sgsec" aria-labelledby="sgType">
+      <h2 id="sgType">Type</h2>
+      <div class="sggs">
+      <div class="sgg">
+        <h3 class="sech">Fonts</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--font-display">
+            <span class="sgfont" data-font="--font-display" aria-hidden="true">Aa</span>
+            <span class="sgtx"><code>--font-display</code><span class="muted">Saira, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif · Titles, big numbers and the main button (italic)</span></span>
+          </li>
+          <li class="sgrow" data-token="--font-body">
+            <span class="sgfont" data-font="--font-body" aria-hidden="true">Aa</span>
+            <span class="sgtx"><code>--font-body</code><span class="muted">Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif · Body text, labels, fields and section headings: Inter, the phone's own font until it loads</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Sizes</h3>
+        <p class="muted">Type scale, in rem so text follows the browser's and the phone's text size (1rem is 16px at the default size). 0.75rem (12px) only for captions and small caps labels; body text is 1rem (16px)</p>
+        <ul class="sgl">
+          <li class="sgtype" data-token="--fs-xs">
+            <span class="muted"><code>--fs-xs</code> · 0.75rem</span>
+            <span data-fs="--fs-xs">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-sm">
+            <span class="muted"><code>--fs-sm</code> · 0.875rem</span>
+            <span data-fs="--fs-sm">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-md">
+            <span class="muted"><code>--fs-md</code> · 1rem</span>
+            <span data-fs="--fs-md">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-lg">
+            <span class="muted"><code>--fs-lg</code> · 1.125rem</span>
+            <span data-fs="--fs-lg">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-xl">
+            <span class="muted"><code>--fs-xl</code> · 1.25rem</span>
+            <span data-fs="--fs-xl">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-2xl">
+            <span class="muted"><code>--fs-2xl</code> · 1.5rem</span>
+            <span data-fs="--fs-2xl">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-3xl">
+            <span class="muted"><code>--fs-3xl</code> · 1.75rem</span>
+            <span data-fs="--fs-3xl">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-4xl">
+            <span class="muted"><code>--fs-4xl</code> · 2.5rem</span>
+            <span data-fs="--fs-4xl">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-5xl">
+            <span class="muted"><code>--fs-5xl</code> · 3.25rem</span>
+            <span data-fs="--fs-5xl">Right knee: lift forward, swing out, down</span>
+          </li>
+          <li class="sgtype" data-token="--fs-6xl">
+            <span class="muted"><code>--fs-6xl</code> · 4.5rem</span>
+            <span data-fs="--fs-6xl">Right knee: lift forward, swing out, down</span>
+          </li>
+        </ul>
+      </div>
+      </div>
+    </section>
+    <section class="sgsec" aria-labelledby="sgSpace">
+      <h2 id="sgSpace">Spacing</h2>
+      <div class="sggs">
+      <div class="sgg">
+        <h3 class="sech">Vertical gaps</h3>
+        <p class="muted">The closer two things belong together, the smaller the gap between them. 16px is not a vertical gap.</p>
+        <ul class="sgl">
+          <li class="sggap">
+            <span class="sgbar" data-h="--space-1" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-1</code><span class="muted">4px · Parts of one thing: an icon and its text, a field and the hint under it</span></span>
+          </li>
+          <li class="sggap">
+            <span class="sgbar" data-h="--space-2" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-2</code><span class="muted">8px · A label and its field, a heading and what it heads, items in a list</span></span>
+          </li>
+          <li class="sggap">
+            <span class="sgbar" data-h="--space-3" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-3</code><span class="muted">12px · Fields and controls in one group, rows of a form</span></span>
+          </li>
+          <li class="sggap">
+            <span class="sgbar" data-h="--space-5" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-5</code><span class="muted">20px · Groups within a card or a section</span></span>
+          </li>
+          <li class="sggap">
+            <span class="sgbar" data-h="--space-6" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-6</code><span class="muted">24px · Cards and sections on a screen</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Scale</h3>
+        <p class="muted">Spacing on a 4px grid; half (2px) only for fine alignment</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--space-1">
+            <span class="sgbar sgw" data-w="--space-1" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-1</code><span class="muted">4px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-2">
+            <span class="sgbar sgw" data-w="--space-2" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-2</code><span class="muted">8px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-3">
+            <span class="sgbar sgw" data-w="--space-3" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-3</code><span class="muted">12px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-4">
+            <span class="sgbar sgw" data-w="--space-4" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-4</code><span class="muted">16px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-5">
+            <span class="sgbar sgw" data-w="--space-5" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-5</code><span class="muted">20px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-6">
+            <span class="sgbar sgw" data-w="--space-6" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-6</code><span class="muted">24px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-16">
+            <span class="sgbar sgw" data-w="--space-16" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-16</code><span class="muted">64px</span></span>
+          </li>
+          <li class="sgrow" data-token="--space-half">
+            <span class="sgbar sgw" data-w="--space-half" aria-hidden="true"></span>
+            <span class="sgtx"><code>--space-half</code><span class="muted">2px</span></span>
+          </li>
+        </ul>
+      </div>
+      </div>
+    </section>
+    <section class="sgsec" aria-labelledby="sgShape">
+      <h2 id="sgShape">Shape, size and motion</h2>
+      <div class="sggs">
+      <div class="sgg">
+        <h3 class="sech">Radius</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--radius-sm">
+            <span class="sgbox" data-radius="--radius-sm" aria-hidden="true"></span>
+            <span class="sgtx"><code>--radius-sm</code><span class="muted">4px · Tags, small marks</span></span>
+          </li>
+          <li class="sgrow" data-token="--radius-md">
+            <span class="sgbox" data-radius="--radius-md" aria-hidden="true"></span>
+            <span class="sgtx"><code>--radius-md</code><span class="muted">8px · Buttons, inputs</span></span>
+          </li>
+          <li class="sgrow" data-token="--radius-lg">
+            <span class="sgbox" data-radius="--radius-lg" aria-hidden="true"></span>
+            <span class="sgtx"><code>--radius-lg</code><span class="muted">12px · Cards, dialogs</span></span>
+          </li>
+          <li class="sgrow" data-token="--radius-pill">
+            <span class="sgbox" data-radius="--radius-pill" aria-hidden="true"></span>
+            <span class="sgtx"><code>--radius-pill</code><span class="muted">999px · Chips</span></span>
+          </li>
+          <li class="sgrow" data-token="--radius-round">
+            <span class="sgbox" data-radius="--radius-round" aria-hidden="true"></span>
+            <span class="sgtx"><code>--radius-round</code><span class="muted">50% · Circles</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Tap areas</h3>
+        <p class="muted">Component sizes</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--size-target">
+            <span class="sgbox" data-w="--size-target" data-h="--size-target" aria-hidden="true"></span>
+            <span class="sgtx"><code>--size-target</code><span class="muted">44px · Smallest tap area of a control (WCAG 2.5.5)</span></span>
+          </li>
+          <li class="sgrow" data-token="--size-target-lg">
+            <span class="sgbox" data-w="--size-target-lg" data-h="--size-target-lg" aria-hidden="true"></span>
+            <span class="sgtx"><code>--size-target-lg</code><span class="muted">48px · Tap area where there is room: run screen controls</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Button</h3>
+        <p class="muted">Text buttons, every kind (design/README.md, Buttons): one size, padding, weight and icon gap, set once in styles.css</p>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--button-font-size">
+            <span class="sgtx"><code>--button-font-size</code><span class="muted">1rem</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-font-weight">
+            <span class="sgtx"><code>--button-font-weight</code><span class="muted">500</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-height">
+            <span class="sgtx"><code>--button-height</code><span class="muted">44px</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-padding-inline">
+            <span class="sgtx"><code>--button-padding-inline</code><span class="muted">16px · Left and right</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-padding-block">
+            <span class="sgtx"><code>--button-padding-block</code><span class="muted">8px · Top and bottom: only shows once a label wraps (large text); the height comes from height</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-icon-gap">
+            <span class="sgtx"><code>--button-icon-gap</code><span class="muted">8px · An icon and its label</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-radius">
+            <span class="sgtx"><code>--button-radius</code><span class="muted">8px</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-row-gap">
+            <span class="sgtx"><code>--button-row-gap</code><span class="muted">8px · Between buttons side by side; only a row of icon-only ghost buttons is tighter</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-lg-height">
+            <span class="sgtx"><code>--button-lg-height</code><span class="muted">56px · The large main button: the one big action on a screen (Start under Up next, Next on the Done screen)</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-lg-font-size">
+            <span class="sgtx"><code>--button-lg-font-size</code><span class="muted">1.25rem</span></span>
+          </li>
+          <li class="sgrow" data-token="--button-lg-radius">
+            <span class="sgtx"><code>--button-lg-radius</code><span class="muted">12px</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Motion</h3>
+        <ul class="sgl">
+          <li class="sgrow" data-token="--duration-fast">
+            <span class="sgtx"><code>--duration-fast</code><span class="muted">100ms · Press feedback</span></span>
+          </li>
+          <li class="sgrow" data-token="--duration-base">
+            <span class="sgtx"><code>--duration-base</code><span class="muted">150ms · Moves, reordering</span></span>
+          </li>
+          <li class="sgrow" data-token="--duration-slow">
+            <span class="sgtx"><code>--duration-slow</code><span class="muted">200ms · Progress</span></span>
+          </li>
+        </ul>
+      </div>
+      </div>
+    </section>
+    <section class="sgsec" aria-labelledby="sgParts">
+      <h2 id="sgParts">Components</h2>
+      <div class="sggs">
+      <div class="sgg">
+        <h3 class="sech">Buttons</h3>
+        <p class="muted">One size for every kind. Quiet is the default; one Main per screen, for its main action. Each sample sits on a card, as in the app.</p>
+        <div class="card">
+          <div class="sgrowbtn">
+          <button type="button">Quiet</button>
+          <button type="button" class="primary">Main</button>
+          <button type="button" class="strong">Strong</button>
+          <button type="button" class="ghost">Ghost</button>
+          <button type="button" class="danger">Danger</button>
+        </div>
+        </div>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">A choice of two or three</h3>
+        <p class="muted">One track, the chosen one lifted out of it.</p>
+        <div class="card">
+          <div class="seg" role="radiogroup" aria-label="Sample choice">
+          <button type="button" role="radio" aria-checked="true" class="on">Reps</button
+          ><button type="button" role="radio" aria-checked="false">Timed</button
+          ><button type="button" role="radio" aria-checked="false">Boxing</button>
+        </div>
+        </div>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Switch</h3>
+        <p class="muted">A real checkbox, drawn as a switch; the label around it takes the taps.</p>
+        <div class="card">
+          <label class="chk"><input type="checkbox" checked /> Count down the last three seconds</label>
+        </div>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Section heading</h3>
+        <p class="muted">Small capitals after the brand slash, in the muted text colour.</p>
+        <div class="card">
+          <p class="sech">Sound and voice</p>
+        </div>
+      </div>
+      <div class="sgg">
+        <h3 class="sech">Routine dots</h3>
+        <p class="muted">Which routine it is, never its state: always a filled dot in the routine’s colour.</p>
+        <div class="card">
+          <div class="sgdots"><span class="sgdot rc-orange"><span class="dot" aria-hidden="true"></span>orange</span><span class="sgdot rc-red"><span class="dot" aria-hidden="true"></span>red</span><span class="sgdot rc-blue"><span class="dot" aria-hidden="true"></span>blue</span><span class="sgdot rc-green"><span class="dot" aria-hidden="true"></span>green</span><span class="sgdot rc-purple"><span class="dot" aria-hidden="true"></span>purple</span><span class="sgdot rc-yellow"><span class="dot" aria-hidden="true"></span>yellow</span><span class="sgdot rc-teal"><span class="dot" aria-hidden="true"></span>teal</span><span class="sgdot rc-pink"><span class="dot" aria-hidden="true"></span>pink</span></div>
+        </div>
+      </div>
+      </div>
+    </section>
+    </main>
+  </body>
+</html>

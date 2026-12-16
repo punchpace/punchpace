@@ -9,6 +9,7 @@ paths:
 # Pages, search engines and link previews
 
 - `index.html` is the app; `privacy.html` is the privacy policy, a static page without scripts.
+- `design.html` is the style guide (#291), written by `npm run tokens`: `noindex`, not in the sitemap, not cached offline, with only its own script (`design.js`); `test/csp.test.js` checks all four.
 - Each page names its `https://punchpace.app/…` address as canonical (the old addresses serve the same files).
 - `index.html` has the Open Graph tags; `robots.txt` and `sitemap.xml` sit at the root.
   Add a new page to the sitemap.

@@ -3283,6 +3283,125 @@ dialog.ask .choice p {
 .doc a {
   color: var(--accent-text);
 }
+/* the style guide (design.html, #291; written by design/guide.js). Spaced by relationship (design/README.md): 24px
+   between sections, 20px between the groups in a section, 8px under a heading and between rows, 4px between a token's
+   name and its values; the browser test measures them. Samples get their token from design.js. */
+.sg {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.sg :is(h1, h2, h3, p, ul) {
+  margin: 0;
+}
+.sg a {
+  color: var(--accent-text);
+}
+.sghead,
+.sgsec,
+.sgg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* a choice keeps its own width, as in the app's sheets, instead of stretching across the page */
+.sg .seg {
+  width: fit-content;
+  max-width: 100%;
+}
+.sggs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.sgl {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.sgrow,
+.sggap {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+.sgtx {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.sgtx code {
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.sgsw,
+.sgbox,
+.sgfont {
+  flex: none;
+  width: var(--size-target);
+  height: var(--size-target);
+}
+.sgsw {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.sgbox {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-control);
+}
+.sgfont {
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-2xl);
+}
+.sgbar {
+  flex: none;
+  background: var(--accent);
+}
+/* a vertical gap drawn at its height, as wide as a swatch; a scale step drawn at its width */
+.sggap .sgbar {
+  width: var(--size-target);
+  margin-top: var(--space-1);
+}
+.sgbar.sgw {
+  height: var(--space-2);
+  margin-top: var(--space-2);
+}
+.sgtype {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  grid-column: 1 / -1;
+}
+.sg .card {
+  margin: 0;
+}
+.sgrowbtn,
+.sgdots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sgdot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 6em;
+}
+.sgdot .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background: var(--c);
+  flex: none;
+}
 /* the About card in Settings: plain links in a row */
 .links {
   display: flex;

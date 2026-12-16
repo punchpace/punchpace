@@ -57,8 +57,28 @@ describe('Content Security Policy', () => {
   });
 });
 
+describe('the style guide (design.html)', () => {
+  const P = parse(file('design.html').match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)[1]);
+  it('runs only its own script, with no inline scripts or styles', () => {
+    expect(P['script-src']).toEqual(["'self'"]);
+    expect(P['style-src']).toEqual(["'self'"]);
+    expect(P['object-src']).toEqual(["'none'"]);
+    expect(file('design.html')).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>|<style/);
+  });
+  it('is not cached offline and not listed for search engines', () => {
+    expect(file('sw.js')).not.toContain('design.html');
+    expect(file('sitemap.xml')).not.toContain('design.html');
+    expect(file('design.html')).toContain('<meta name="robots" content="noindex" />');
+  });
+});
+
 describe('no inline event handlers', () => {
-  const files = ['index.html', ...readdirSync(new URL('../ui', import.meta.url)).map((f) => `ui/${f}`)];
+  const files = [
+    'index.html',
+    'design.html',
+    'design.js',
+    ...readdirSync(new URL('../ui', import.meta.url)).map((f) => `ui/${f}`),
+  ];
   it.each(files)('%s', (f) => {
     // attributes like onclick="…" in markup or in HTML built in strings (not comments)
     const src = file(f).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -67,7 +87,12 @@ describe('no inline event handlers', () => {
 });
 
 describe('no inline styles (#61)', () => {
-  const files = ['index.html', ...readdirSync(new URL('../ui', import.meta.url)).map((f) => `ui/${f}`)];
+  const files = [
+    'index.html',
+    'design.html',
+    'design.js',
+    ...readdirSync(new URL('../ui', import.meta.url)).map((f) => `ui/${f}`),
+  ];
   it.each(files)('%s', (f) => {
     // style="…" in markup or in HTML built in strings (not comments): the policy blocks it, set it from a class or
     // with el.style instead

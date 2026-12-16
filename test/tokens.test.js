@@ -1,34 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MOVES, TONES } from '../core/steps.js';
-import { MODES, css, themeVars, tokens } from '../design/tokens.js';
+import { page } from '../design/guide.js';
+import { MODES, contrastOn, css, hex, over, rgba, themeVars, tokens } from '../design/tokens.js';
 
 const file = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const T = tokens();
 const VM = Object.fromEntries(MODES.map((m) => [m, Object.fromEntries(themeVars(T, m).map(([n, v]) => [n, v]))]));
 const V = VM.dark; // names are the same in both modes
 
-/* WCAG contrast of a colour (hex or rgba, composited over what is under it) on an opaque background */
-const rgba = (c) => {
-  const m = c.match(/^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/);
-  return m ? [+m[1], +m[2], +m[3], +m[4]] : [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(1);
-};
-const over = (top, under) => {
-  const [r, g, b, a] = rgba(top),
-    u = rgba(under);
-  return [r, g, b].map((x, i) => x * a + u[i] * (1 - a));
-};
-const lum = (rgb) => {
-  const [r, g, b] = rgb.map((x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrastOn = (fg, bg, base) => {
-  const b = over(bg, base),
-    f = over(fg, hex(b));
-  const [hi, lo] = [lum(f), lum(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
-const hex = (rgb) => `#${rgb.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
 const alpha = (c, a) => `rgba(${rgba(c).slice(0, 3).join(', ')}, ${a})`;
 const mix = (a, p, b) =>
   hex(
@@ -41,6 +21,15 @@ const names = (prefix) => Object.keys(V).filter((n) => n.startsWith(prefix));
 describe('design tokens', () => {
   it('tokens.css is generated from design/tokens.json (run npm run tokens)', () => {
     expect(file('tokens.css')).toBe(css());
+  });
+
+  it('the style guide (design.html) is generated from design/tokens.json (run npm run tokens)', () => {
+    expect(file('design.html')).toBe(page());
+  });
+
+  it('the style guide shows every theme token once', () => {
+    const shown = [...file('design.html').matchAll(/data-token="([^"]+)"/g)].map((m) => m[1]);
+    expect([...shown].sort()).toEqual(Object.keys(V).sort());
   });
 
   it('the theme only refers to primitives, so a new theme maps the same names onto other values', () => {

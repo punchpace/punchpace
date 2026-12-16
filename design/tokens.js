@@ -89,6 +89,29 @@ ${lines(light, '  ')}
 `;
 }
 
+/* WCAG contrast of a colour (hex or rgba, composited over what is under it) on a background, itself composited over
+   base: the rules in design/README.md (checked in test/tokens.test.js) and the numbers on the style guide (design.html) */
+const rgba = (c) => {
+  const m = c.match(/^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/);
+  return m ? [+m[1], +m[2], +m[3], +m[4]] : [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(1);
+};
+const over = (top, under) => {
+  const [r, g, b, a] = rgba(top),
+    u = rgba(under);
+  return [r, g, b].map((x, i) => x * a + u[i] * (1 - a));
+};
+const hex = (rgb) => `#${rgb.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
+const lum = (rgb) => {
+  const [r, g, b] = rgb.map((x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrastOn = (fg, bg, base) => {
+  const b = over(bg, base),
+    f = over(fg, hex(b));
+  const [hi, lo] = [lum(f), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(new URL('../tokens.css', import.meta.url), css());
 
-export { MODES, tokens, value, themeVars, css };
+export { MODES, tokens, value, themeVars, css, rgba, over, hex, contrastOn };

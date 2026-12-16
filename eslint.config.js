@@ -25,6 +25,8 @@ export default [
   // core/ has no DOM or browser UI: keep it that way
   { files: ['core/**/*.js'], languageOptions: { globals: { ...globals['shared-node-browser'] } } },
   { files: ['ui/**/*.js', 'cloud.js'], languageOptions: { globals: { ...globals.browser, ...elementIds } } },
+  // the style guide's script (design.html): a page of its own, without the app's element ids
+  { files: ['design.js'], languageOptions: { globals: { ...globals.browser } } },
   { files: ['sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   {
     files: ['test/**/*.js', 'design/**/*.js', 'scripts/**/*.js', 'docs/**/*.js', '*.config.js', '.claude/**/*.mjs'],

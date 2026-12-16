@@ -51,6 +51,7 @@ You see the report before it's sent; it never includes your routines.
 
 Want to fix something or add a feature?
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the app locally, how a change gets in, and the rules that keep it safe and working offline.
+The [style guide](https://punchpace.app/design.html) shows the colours, type, spacing and components the app is built from.
 In short: you need git, bash and Python 3 to run it (no bundler, plain JavaScript modules), and Node 22.12+ for the checks.
 
 Every push to `main` deploys to the live app, so all changes go through a pull request.
