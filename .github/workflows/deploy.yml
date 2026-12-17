@@ -37,6 +37,8 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run test:rules
+      # The way a cloud session runs them (#278), so that path keeps working too
+      - run: npm run test:rules:direct
   e2e:
     runs-on: ubuntu-latest
     steps:
