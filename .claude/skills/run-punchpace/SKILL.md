@@ -120,10 +120,21 @@ node -e "import('./core/time.js').then(m=>console.log(Object.keys(m).join(' ')))
 npm run check                        # lint, format, type check, 322 unit tests; ~10 s
 bash .claude/skills/run-punchpace/pw-shim.sh   # cloud container only, once: see Gotchas
 PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers npx playwright test --trace off   # browser tests, 42, ~1.5 min
+npm run test:rules:direct            # database rules tests, cloud container included; needs Java 11+
 ```
 
 In the cloud container 41 of 42 browser tests pass; _Settings fills in a problem report_ fails on the blocked Firebase
-SDK (below), not on the app. `npm run test:rules` (Java + firebase-tools download) wasn't run here.
+SDK (below), not on the app.
+
+For the rules tests use `npm run test:rules:direct`, not `npm run test:rules`: in the container firebase-tools reaches
+the emulator it starts through the sandbox's proxy, which blocks it, so the tests fail before any runs.
+`scripts/rules-direct.js` downloads the emulator jar once (into `~/.cache/firebase/emulators/`), starts it itself on
+127.0.0.1:9000 and runs the tests against it; the tests load `database.rules.json` themselves. By hand, the same is:
+
+```bash
+java -jar ~/.cache/firebase/emulators/firebase-database-emulator-v*.jar --host 127.0.0.1 --port 9000 &
+FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000 NO_PROXY=127.0.0.1,localhost npx vitest run --config vitest.rules.config.js
+```
 
 ## Run (human path)
 

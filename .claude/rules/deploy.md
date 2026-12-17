@@ -18,7 +18,7 @@ paths:
 
 ## CI and deploy (`.github/workflows/deploy.yml`)
 
-- It runs `npm run check`, `npm run test:rules` and `npm run test:e2e` on pull requests and on `main`.
+- It runs `npm run check`, `npm run test:rules` (also as `test:rules:direct`, the cloud-session way) and `npm run test:e2e` on pull requests and on `main`.
 - Only when all three pass does it deploy `main`: first the database rules (`npm run deploy:rules`, in the `firebase` job just before Hosting), then Firebase Hosting (https://punchpace.app and https://workout-pacer.web.app).
   Nothing deploys to GitHub Pages any more (#81).
 - The domain's DNS is at Namecheap: an A record and a `hosting-site` TXT record for Firebase, next to the email-forwarding records.
@@ -45,5 +45,5 @@ paths:
 ## Dependencies and repo settings
 
 - `.github/dependabot.yml`: weekly update PRs for the dev tools and actions.
-  The Firebase SDK version in `cloud.js` and the firebase-tools version in `test:rules` and `deploy:rules` are updated by hand.
+  The Firebase SDK version in `cloud.js` and the firebase-tools version in `test:rules` and `deploy:rules` are updated by hand (`scripts/rules-direct.js` reads it from `test:rules`).
 - Secret scanning, Dependabot alerts and CodeQL code scanning are on in the repo settings.

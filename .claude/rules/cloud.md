@@ -38,6 +38,7 @@ The config in it is public; access is limited by `database.rules.json`.
   A new synced field or path, including in `users/<uid>/run`, needs a rule and a test in `test/rules/`, or its writes are refused.
   `test/e2e/fake-cloud.js` doesn't check the rules, so a new or changed run field needs a rules test too.
 - Changing the rules: update `test/rules/` and run `npm run test:rules` (the emulator, project `demo-punchpace`, `firebase.json`, `vitest.rules.config.js`).
+  In a cloud session use `npm run test:rules:direct` (`scripts/rules-direct.js`): it starts the emulator jar itself, because firebase-tools can't reach its emulator through the sandbox's proxy (#278).
   CI publishes the rules just before the app on Firebase Hosting, so both can change in one PR.
   A rule that refuses something the app used to write also refuses devices still on the older version until they update (#55).
   Don't publish rules in the console: the next merge overwrites them.

@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.js",
     "test:rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only database --project demo-punchpace \"vitest run --config vitest.rules.config.js\"",
+    "test:rules:direct": "node scripts/rules-direct.js",
     "deploy:rules": "npx --yes firebase-tools@15.37.0 deploy --only database --project workout-pacer --non-interactive",
     "stats": "node scripts/stats.js",
     "typecheck": "tsc -p .",
