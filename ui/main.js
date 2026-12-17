@@ -352,7 +352,7 @@ document.getElementById('edit').addEventListener('focusin', (e) => {
 });
 // the fields the card and the outline show: a change draws them again (Routine settings can be open beside them).
 // These listeners and the two below do nothing while no routine is open: Firefox fires input on a reload or restored
-// tab when it fills the hidden fields back in (#305).
+// tab when it fills the hidden fields back in (issue 305).
 ['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold', 'eNotes', 'eLog', 'eSnd'].forEach((id) =>
   document.getElementById(id).addEventListener('input', () => {
     if (!cur) return;
