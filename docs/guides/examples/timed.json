@@ -1,0 +1,28 @@
+{
+  "routines": [
+    {
+      "id": "guide-timed",
+      "cv": 3,
+      "name": "Desk break",
+      "icon": "timer",
+      "color": "teal",
+      "rounds": 1,
+      "rest": 0,
+      "prep": 5,
+      "days": [1, 2, 3, 4, 5],
+      "when": "mid",
+      "blocks": [
+        { "id": "b-walk", "type": "timed", "name": "Walk", "work": 60, "cue": "Stand up and walk around" },
+        {
+          "id": "b-shoulders",
+          "type": "timed",
+          "name": "Shoulders",
+          "work": 30,
+          "cue": "Roll your shoulders back, slowly"
+        },
+        { "id": "b-eyes", "type": "timed", "name": "Eyes", "work": 20, "cue": "Look out of the window, far away" },
+        { "id": "b-breathe", "type": "timed", "name": "Breathe", "work": 30, "cue": "Breathe in for four, out for six" }
+      ]
+    }
+  ]
+}

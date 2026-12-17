@@ -42,7 +42,7 @@ Only the ES library is loaded, plus `types/web.d.ts` for the few Web APIs that N
 
 One test file per module (`test/<module>.test.js`).
 Tests run in the `Europe/Amsterdam` time zone (`vitest.config.js`) because dates are local time.
-`test/schema.test.js` checks that routines, and the demo routines in `docs/screenshots/demo.json`, are valid.
+`test/schema.test.js` checks that routines, and the demo routines in `docs/screenshots/demo.json`, are valid; `test/guides.test.js` does the same for the guides' examples (`docs/guides/examples/`).
 
 ## The routine format
 

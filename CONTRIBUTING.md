@@ -121,6 +121,7 @@ Add or update its tests in `test/` (one file per module), and give new exported 
 - `schema/routine.schema.json`: the routine format.
 - [`docs/multi-device.md`](docs/multi-device.md): how a running workout behaves on several devices and windows, with its edge cases.
   Read it before changing the run screen or sync of a running workout, and keep it up to date.
+- [`docs/guides/`](docs/guides/README.md): the user guides, one per kind of step, with example routines in `examples/` (`test/guides.test.js` checks they're valid and linked). A change to a step's fields or labels updates its guide.
 - `docs/screenshots/`: the README screenshots, and `take.js`, which makes them.
 - `test/`: Vitest tests for `core/`, `test/rules/` for the database rules and `test/e2e/` for the browser test.
 - `sw.js`: the offline cache. `build.sh`: builds the site.

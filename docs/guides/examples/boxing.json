@@ -1,0 +1,48 @@
+{
+  "routines": [
+    {
+      "id": "guide-boxing",
+      "cv": 3,
+      "name": "Shadow boxing",
+      "icon": "glove",
+      "color": "blue",
+      "rounds": 3,
+      "rest": 60,
+      "prep": 10,
+      "sec": 0.5,
+      "notes": "1 jab · 2 cross · 3 lead hook · 4 rear hook · 5 lead uppercut · 6 rear uppercut",
+      "blocks": [
+        {
+          "id": "b-warmup",
+          "type": "timed",
+          "name": "Warm-up",
+          "work": 60,
+          "cue": "Light on your feet, hands up",
+          "firstOnly": true
+        },
+        {
+          "id": "b-combos",
+          "type": "boxing",
+          "name": "Combos",
+          "work": 180,
+          "combos": "1-2\n1-1-2\n1-2-3\n1-2-3-2\n1-2 slip slip\n3-2-3\n1-6-3-2",
+          "order": "random",
+          "minGap": 1,
+          "maxGap": 2
+        },
+        {
+          "id": "b-finisher",
+          "type": "boxing",
+          "name": "Finisher: fast straights",
+          "work": 30,
+          "combos": "1-2",
+          "tempo": 0.3,
+          "minGap": 0,
+          "maxGap": 0.5,
+          "vfit": "pace",
+          "lastOnly": true
+        }
+      ]
+    }
+  ]
+}

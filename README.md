@@ -38,6 +38,11 @@ Sign in with Google or GitHub only if you want your routines and workouts on mor
 - **Works anywhere:** on a phone, tablet or computer, installable, offline, and synced across devices if you sign in.
 - **For everyone:** light and dark, follows your text size and reduce motion, works with a keyboard and a screen reader.
 
+## Guides
+
+[The guides](docs/guides/README.md) explain how routines work, which kind of step to use when, and how to set a routine up so it's easy to follow.
+Each comes with an example routine you can import.
+
 ## Feedback
 
 Something not working, or an idea?
