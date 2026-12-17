@@ -128,6 +128,22 @@ test('a routine from the old editor opens with its rows and is stored unchanged'
 });
 
 // a new name stops at 40 characters, with the count from 30 on; a longer one stored before is kept whole (#220)
+// Firefox fires input on the editor's hidden fields when it fills them back in on a reload or a restored tab, while
+// no routine is open (#305): nothing happens and nothing throws
+test('a change to the routine fields while no routine is open does nothing', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.evaluate(() => {
+    for (const id of ['eName', 'eRounds', 'eRest', 'ePrep', 'eSec', 'eHold', 'eNotes', 'eLog', 'eSnd', 'eColor'])
+      for (const type of ['input', 'change'])
+        document.getElementById(id).dispatchEvent(new Event(type, { bubbles: true }));
+  });
+  // a listener throws after dispatchEvent has returned only if it's async: give the page a frame to report it
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(errors).toEqual([]);
+  await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
+});
+
 test('a new name takes at most 40 characters and shows its count near the limit', async ({ page }) => {
   await newRoutine(page);
   const name = page.locator('#e2Name'),
