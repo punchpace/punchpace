@@ -36,6 +36,7 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
 - A test run stopped returns to the editor (`afterTest`).
 
 It writes the routine through fields that `ui/editor.js` reads (`readHead`, autosave).
+Their listeners in `ui/main.js` do nothing while no routine is open: Firefox fires input on them when it fills them back in on a reload (#305).
 Routine settings (`#e2Set`, opened by Edit on the card) holds colour, days, part of day, sound, logging, seconds per count and notes.
 Get ready, rounds, rest between rounds and Continue sit in a hidden holder (`#edFields`), set from the outline and its sheets.
 
