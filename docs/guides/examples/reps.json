@@ -29,7 +29,7 @@
           "name": "Lunges",
           "reps": 8,
           "counts": 2,
-          "tempo": 1.5,
+          "tempo": 2,
           "mode": "guided",
           "cues": "Left leg, Right leg",
           "display": "cue",

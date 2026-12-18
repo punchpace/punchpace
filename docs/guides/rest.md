@@ -15,7 +15,7 @@ A rest is shown and sounds as a rest, and tells you what comes next.
 
 A Rest step is one of several ways to pause; the table in [Which kind of rest?](README.md#which-kind-of-rest) compares them.
 In short: use a Rest step when the break has a name or a place of its own in the round.
-For a breather after one step, its **Rest after** is simpler; for a break after every round, **Rest between rounds**.
+For a breather after one step, its **Rest after** is simpler; for a break between rounds (none after the last), **Rest between rounds**.
 
 ## Example
 
