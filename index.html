@@ -599,15 +599,11 @@
               /></label>
             </div>
           </div>
-          <div class="sgrp">
+          <!-- only while signed out (issue 303): signed in, Sign out and clear does this (ui/sync.js resetShow) -->
+          <div class="sgrp" id="resetGrp">
             <h4 class="ssub">Reset</h4>
-            <p class="muted">
-              <b class="text">Templates</b> adds a routine to start from, next to your own.
-              <b class="text">Reset all</b> clears this device: routines, history and settings. Your account, if you're
-              signed in, keeps its data.
-            </p>
+            <p class="muted"><b class="text">Reset all</b> clears this device: routines, history and settings.</p>
             <div class="row">
-              <button data-on="click:openTemplates" data-args='["set"]'>Templates</button>
               <button class="danger" data-on="click:resetAll">Reset all</button>
             </div>
           </div>

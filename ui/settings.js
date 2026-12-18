@@ -5,11 +5,11 @@ import { toast } from './html.js';
 import { recentErrors } from './errors.js';
 import { sndForm, vdShow, volCtl, volShow } from './sound.js';
 import { S, persist } from './storage.js';
-import { cloud, resetDevice, setSync, syncCard, syncState } from './sync.js';
+import { cloud, resetDevice, resetShow, setSync, syncCard, syncState } from './sync.js';
 import { statsSwitched } from './stats.js';
 import { MODES, applyMode, modeOf } from './theme.js';
 import { renderParts, show } from './views.js';
-// Reset all: the whole device starts over, signed out first if signed in (ui/sync.js resetDevice)
+// Reset all: the whole device starts over; only while signed out (ui/sync.js resetDevice)
 const resetAll = () => resetDevice();
 
 function setOpt(k, v) {
@@ -81,6 +81,7 @@ function openSettings() {
   renderParts();
   cloud();
   document.getElementById('syncCard').innerHTML = syncCard();
+  resetShow();
   setSync(syncState);
   show('set');
 }

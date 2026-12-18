@@ -580,34 +580,23 @@ function signOutAnd(wipe) {
 /* Reset all (#74): this device starts over like a fresh install. Every key the app owns goes (core/windows.js appKeys):
    routines, history, settings, what the voice learned, the device code and the last account. Signed in, it signs out
    first, so nothing is deleted from the account (that's Delete account). Other windows start over (fromOtherWindow) */
+/* Reset all (issue 303): only while signed out, so it never has to sign out first. Signed in, Sign out and clear does
+   that for the routines and history, and Reset all shows again once signed out (resetShow) */
+const signedIn = () => !!CU || !!localStorage.getItem('rf2_acct');
+function resetShow() {
+  const g = document.getElementById('resetGrp');
+  if (g) g.hidden = signedIn();
+}
 function resetDevice() {
-  const signedIn = !!CU || !!localStorage.getItem('rf2_acct');
+  if (signedIn()) return;
   ask({
     title: 'Reset this device?',
-    text:
-      '<p>Removes all routines, history and settings from this device and starts over with the 5 default routines. Export JSON first if you want a backup.</p>' +
-      (signedIn
-        ? '<p>You’ll be signed out first. Your account keeps its routines and history; to delete those, use Delete account.</p>'
-        : ''),
+    text: '<p>Removes all routines, history and settings from this device and starts over with no routines. Export JSON first if you want a backup.</p>',
     buttons: [
-      { label: 'Reset this device', cls: 'danger', run: () => (signedIn ? signOutThenWipe() : wipeDevice()) },
+      { label: 'Reset this device', cls: 'danger', run: wipeDevice },
       { label: 'Cancel', cls: 'ghost' },
     ],
   });
-}
-/* signed in: the account must be signed out before the device forgets it, or the next start would sign in again and
-   sync. Firebase's signOut waits for the saved sign-in to load, so it works right after opening Settings too */
-function signOutThenWipe() {
-  authMsg = '';
-  (CLOUD ? Promise.resolve(CLOUD) : cloud())
-    .then((m) => {
-      if (m) return leaveRun().then(() => m.signOut());
-      if (CS !== 'off') throw new Error('sign-in code not loaded');
-    })
-    .then(wipeDevice, () => {
-      toast('Couldn’t sign out, so nothing was reset. Check your connection and try again.');
-      refreshAcct();
-    });
 }
 function wipeDevice() {
   if (X && X.steps) closeRun();
@@ -764,6 +753,7 @@ function refreshAcct() {
   if (!document.getElementById('set').classList.contains('on')) return;
   document.getElementById('syncCard').innerHTML = syncCard();
   setSync(syncState);
+  resetShow();
 }
 function syncCard() {
   const h = `<h4 class="ssub">Account &amp; sync</h4>`,
@@ -1004,6 +994,7 @@ export {
   linkProv,
   signOutNow,
   resetDevice,
+  resetShow,
   removeProv,
   deleteAcct,
   askSwitch,

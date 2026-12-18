@@ -83,15 +83,16 @@ async function everyScreen(page, check) {
   await page.getByRole('button', { name: 'Settings' }).click();
   for (const d of await page.locator('#set details').all()) await d.locator('summary').click();
   await check(page, '#set');
-  // Templates (issue 303), from Settings, and back to it
-  await page.locator('#set').getByRole('button', { name: 'Templates' }).click();
-  await check(page, '#tpl');
-  await page.locator('#tpl').getByRole('button', { name: 'Back' }).click();
   await page.locator('#set').getByRole('button', { name: 'Back' }).click();
 
   // the Routines page (#207), its archived routines open
   await page.getByRole('button', { name: 'All routines' }).click();
   await check(page, '#routines');
+  // Templates (issue 303), from the end of the Routines page, and back to it
+  await page.locator('#routines').getByRole('button', { name: 'Start from a template' }).click();
+  await check(page, '#tpl');
+  await page.locator('#tpl').getByRole('button', { name: 'Back' }).click();
+  await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
 
   await newRoutine(page);
   await page.locator('#e2Name').fill('Tap test');

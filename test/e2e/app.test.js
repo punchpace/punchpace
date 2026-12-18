@@ -75,7 +75,7 @@ test('make a routine, run it, open the app offline', async ({ page, context }) =
    loop going there, slowed down, and its beeps doubled the queued ones (#295). Here the page says it is hidden while its
    loop keeps running, as in Firefox: every beep must come from the queue, once, and coming back repeats none */
 // A new install (issue 303): no routines, Home offers New routine and the templates; a template adds a copy that is
-// on today straight away, and Settings' Templates goes back to Settings
+// on today straight away; with routines, the templates are at the end of the Routines page
 test.describe('the first run', () => {
   test.use({ presets: false });
   test('starts empty; a template adds a routine of your own, on today', async ({ page }) => {
@@ -96,21 +96,15 @@ test.describe('the first run', () => {
     expect(stored.map((r) => r.name)).toEqual(['Kettlebell basics']);
     expect(stored[0].id).not.toMatch(/^p-/);
 
-    // the same template again is a second routine of its own, from Settings, which it goes back to
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.locator('#set').getByRole('button', { name: 'Templates' }).click();
-    await page.getByRole('button', { name: 'Add Kettlebell basics' }).click();
-    await expect(page.locator('#set')).toHaveClass(/\bon\b/);
-    const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')).map((r) => r.id));
-    expect(new Set(ids).size).toBe(2);
-
-    // with routines, the templates are at the end of the Routines page, which they go back to
-    await page.locator('#set').getByRole('button', { name: 'Back' }).click();
+    // with routines, the templates are at the end of the Routines page, which they go back to; the same template
+    // again is a second routine of its own
     await page.getByRole('button', { name: 'All routines' }).click();
     await page.locator('#routines').getByRole('button', { name: 'Start from a template' }).click();
-    await page.getByRole('button', { name: 'Add Desk break' }).click();
+    await page.getByRole('button', { name: 'Add Kettlebell basics' }).click();
     await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
-    await expect(page.locator('#rlist')).toContainText('Desk break');
+    await expect(page.locator('#rlist .rcard', { hasText: 'Kettlebell basics' })).toHaveCount(2);
+    const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')).map((r) => r.id));
+    expect(new Set(ids).size).toBe(2);
   });
 });
 

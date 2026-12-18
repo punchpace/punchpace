@@ -467,10 +467,10 @@ function renderRoutines() {
       : '');
 }
 /* Templates (issue 303): routines to start from, as a new install has none. A row adds a copy you own and goes back where you
-   came from (Home, Routines or Settings) */
+   came from (Home or Routines) */
 let TPLBACK = 'lib';
 function openTemplates(from) {
-  TPLBACK = from === 'set' || from === 'routines' ? from : 'lib';
+  TPLBACK = from === 'routines' ? from : 'lib';
   /* the Routines page's rows (issue 207): the name, then how long it takes, then + where a routine has its today toggle. The
      row's name and details are the one control (Add …, its line as the description); the + does the same for a tap or
      a mouse, so it is left out of the tab order and what a screen reader reads */
@@ -481,8 +481,7 @@ function openTemplates(from) {
   show('tpl');
 }
 function closeTemplates() {
-  if (TPLBACK === 'set') openSettings();
-  else if (TPLBACK === 'routines') openRoutines();
+  if (TPLBACK === 'routines') openRoutines();
   else show('lib');
 }
 function addTemplate(key) {

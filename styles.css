@@ -536,6 +536,9 @@ h2 {
   flex-direction: column;
   gap: var(--space-3);
 }
+#resetGrp[hidden] {
+  display: none;
+}
 #set .sset > *,
 .sgrp > * {
   margin: 0;
