@@ -207,6 +207,18 @@
         <div id="arch" class="mt-6"></div>
       </section>
 
+      <!-- TEMPLATES (#303): routines to start from; a row adds a copy (ui/views.js openTemplates) -->
+      <section id="tpl" class="view">
+        <header class="vhead">
+          <button class="ghost ib edge-start navback" data-on="click:closeTemplates" title="Back">
+            <i data-ic="back"></i>Back
+          </button>
+          <h2>Templates</h2>
+        </header>
+        <p class="muted m-0">Pick one to add it to your routines. You can change it after.</p>
+        <div id="tplList" class="mt-3"></div>
+      </section>
+
       <!-- HISTORY -->
       <section id="hist" class="view">
         <header class="vhead">
@@ -590,12 +602,12 @@
           <div class="sgrp">
             <h4 class="ssub">Reset</h4>
             <p class="muted">
-              <b class="text">Restore presets</b> resets the 5 default routines and keeps your own.
+              <b class="text">Templates</b> adds a routine to start from, next to your own.
               <b class="text">Reset all</b> clears this device: routines, history and settings. Your account, if you're
               signed in, keeps its data.
             </p>
             <div class="row">
-              <button class="" data-on="click:restorePresets">Restore presets</button>
+              <button data-on="click:openTemplates" data-args='["set"]'>Templates</button>
               <button class="danger" data-on="click:resetAll">Reset all</button>
             </div>
           </div>

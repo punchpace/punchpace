@@ -1,6 +1,6 @@
 /* Browser test: a routine from a newer version of the app (issue 155). It opens read-only with how to update, in both
    editors; leaving the editor, Start and importing it change nothing about it, so this device never writes it back. */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 // opens a routine in the editor from the Routines page, where every routine is (#207)
 async function openRoutine(page, name) {

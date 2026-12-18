@@ -32,6 +32,7 @@ Sign in with Google or GitHub only if you want your routines and workouts on mor
 
 - **Guides you by voice:** it counts, times and calls out each step, so you never have to look.
 - **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like.
+- **Starts from a template:** a stretch, a desk break, a study block, a clean-up or a kettlebell, dumbbell, band or boxing workout, yours to change.
 - **Plans your day:** routines show up on the days and times of day you choose, with the next one ready to start.
 - **Keeps track:** a history, streaks, and a week that shows what's done and what's left.
 - **Easy to edit:** a timeline of your routine with a silent preview, so you see how it runs before you start.

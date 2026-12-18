@@ -12,6 +12,9 @@ paths:
 What each module holds:
 
 - `routine.js`: the routine model and migrations (`MIGRATIONS`, `CV`), `newBlock`.
+  `PRESETS` are the 5 routines a new install got before #303: no longer added, but still how `canon` gives an old copy of one its preset id.
+- `templates.js`: the routines to start from (#303): a new install has none, and a template adds a copy with its own id.
+  Shadow boxing, Morning stretch and Desk break are also guide examples; `test/templates.test.js` keeps them the same, and a template never takes a preset's name.
 - `schedule.js`: days, parts of the day, up next, the week view's days (`weekDays`) and streaks.
 - `steps.js`: the step list, boxing moves (stable ids) and combo tones.
 - `engine.js`: the timer engine.

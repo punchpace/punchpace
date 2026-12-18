@@ -55,17 +55,7 @@ import {
   tap,
   togglePause,
 } from './runner.js';
-import {
-  addPresets,
-  copyReport,
-  fillReport,
-  openSettings,
-  resetAll,
-  setMode,
-  setOpt,
-  setStats,
-  setTimer,
-} from './settings.js';
+import { copyReport, fillReport, openSettings, resetAll, setMode, setOpt, setStats, setTimer } from './settings.js';
 import { countOpen } from './stats.js';
 import {
   BG,
@@ -121,6 +111,9 @@ import {
   setArchived,
   setGuide,
   openRoutines,
+  openTemplates,
+  closeTemplates,
+  addTemplate,
   setPart,
   setRSort,
   show,
@@ -210,6 +203,9 @@ plainActs({
   saveRoutine,
   setArchived,
   openRoutines,
+  openTemplates,
+  closeTemplates,
+  addTemplate,
   setPart,
   setWhen,
   show,
@@ -303,14 +299,6 @@ acts({
   pauseOnly: () => {
     togglePause();
     return false;
-  },
-  restorePresets: () => {
-    if (
-      confirm(
-        'Reset the 5 default routines to their original version? Routines with the same name are replaced (duplicates removed); your own routines are kept. Use Reset all to remove those too.',
-      )
-    )
-      addPresets();
   },
 });
 initActions();

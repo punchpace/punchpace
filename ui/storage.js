@@ -1,6 +1,6 @@
 /* Data on this device: own keys (rf2_*) since v2; v1 data (rf_*) is never written. First open copies v1 routines, settings
    and history (not the gist token). Every write goes through store(). */
-import { DEF_SET, PRESETS, canon, sig } from '../core/routine.js';
+import { DEF_SET, canon, sig } from '../core/routine.js';
 import { DATA_KEYS, lostKeys } from '../core/windows.js';
 import { toast } from './html.js';
 import { scheduleSync } from './sync.js';
@@ -42,7 +42,7 @@ const snapOf = () => {
   return { m, order: R.map((r) => r.id).join(',') };
 };
 if (!R) {
-  R = PRESETS().map((r) => ({ ...r, upd: 0 }));
+  R = []; // a new install starts with no routines: Home offers New routine and the templates (issue 303)
   SNAP = snapOf();
   saveRaw();
 } else {
@@ -118,7 +118,7 @@ function reloadData() {
   } catch (e) {
     return false;
   }
-  R = r ? canon(r) : PRESETS().map((x) => ({ ...x, upd: 0 }));
+  R = r ? canon(r) : [];
   S = { ...DEF_SET, ...s };
   H = h;
   HDEL = hdel;

@@ -18,6 +18,7 @@ const FILES = [
   'core/schedule.js',
   'core/stats.js',
   'core/steps.js',
+  'core/templates.js',
   'core/time.js',
   'core/timeline.js',
   'core/preview.js',

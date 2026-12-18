@@ -2,7 +2,6 @@
 import { does } from './actions.js';
 import { runLive, unbox } from '../core/engine.js';
 import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
-import { PRESETS } from '../core/routine.js';
 import { WIPE_KEY, appKeys, latest, runWhere, storageChange, storedDoc } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
 import { esc, rc, svgi, toast } from './html.js';
@@ -520,15 +519,15 @@ function lastAcct() {
 function saveAcct() {
   if (CU) store(localStorage, 'rf2_uid', JSON.stringify({ uid: CU.uid, email: CU.email || CU.name || '' }));
 }
-/* back to the 5 default routines (or none) and an empty history, on this device only (no sync: signed out or about to merge).
+/* back to no routines (a new install starts empty, issue 303) and an empty history, on this device only (no sync: signed out or about to merge).
    An unfinished workout goes too, so the next person can't resume it; the other windows start over (fromOtherWindow) */
-function clearLocal(none) {
+function clearLocal() {
   if (X && X.steps) {
     closeRun();
     show('lib');
   }
   localStorage.removeItem('rf2_run');
-  setR(none ? [] : PRESETS().map((r) => ({ ...r, upd: 0 })));
+  setR([]);
   setMETA({ deleted: {}, orderTs: 0 });
   setH([]);
   setHDEL({});
@@ -728,7 +727,7 @@ function switchTo(only) {
   SWITCH = null;
   PEND = undefined;
   PENDRUN = undefined;
-  if (only) clearLocal(!p.empty); // the account's own data only (defaults if it has none)
+  if (only) clearLocal(); // the account's own data only
   resetSYN(CU.uid);
   onRemote(p.raw, true, p.legacy, p.empty);
   NEWACCT = false;

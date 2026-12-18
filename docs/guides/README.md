@@ -58,7 +58,8 @@ flowchart TD
 ## Try an example
 
 Each guide has an example routine.
-To add one to the app:
+Shadow boxing, Desk break and Morning stretch are also templates in the app: **Start from a template** on an empty Home, or **Settings → Data → Reset → Templates**.
+To add any example to the app:
 
 1. Open the example's file on GitHub and choose **Download raw file**.
 2. In PunchPace: **Settings → Data → Backup → Import JSON**, then pick the file.

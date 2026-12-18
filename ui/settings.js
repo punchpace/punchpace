@@ -1,28 +1,16 @@
 /* Settings. */
 import { does } from './actions.js';
 import { details, issueUrl, mailtoUrl, reportText } from '../core/report.js';
-import { PRESETS } from '../core/routine.js';
 import { toast } from './html.js';
 import { recentErrors } from './errors.js';
 import { sndForm, vdShow, volCtl, volShow } from './sound.js';
-import { R, S, persist, setR } from './storage.js';
+import { S, persist } from './storage.js';
 import { cloud, resetDevice, setSync, syncCard, syncState } from './sync.js';
 import { statsSwitched } from './stats.js';
 import { MODES, applyMode, modeOf } from './theme.js';
-import { renderList, renderParts, show } from './views.js';
+import { renderParts, show } from './views.js';
 // Reset all: the whole device starts over, signed out first if signed in (ui/sync.js resetDevice)
 const resetAll = () => resetDevice();
-function addPresets() {
-  PRESETS().forEach((p) => {
-    const i = R.findIndex((r) => r.name === p.name);
-    setR(R.filter((r, k) => k === i || r.name !== p.name));
-    const j = R.findIndex((r) => r.name === p.name);
-    if (j >= 0) R[j] = p;
-    else R.push(p);
-  });
-  persist();
-  renderList();
-}
 
 function setOpt(k, v) {
   S[k] = v;
@@ -128,16 +116,4 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export {
-  switchRow,
-  resetAll,
-  addPresets,
-  setOpt,
-  setMode,
-  setStats,
-  setTimer,
-  timerOf,
-  openSettings,
-  fillReport,
-  copyReport,
-};
+export { switchRow, resetAll, setOpt, setMode, setStats, setTimer, timerOf, openSettings, fillReport, copyReport };

@@ -5,7 +5,7 @@
    text size without anything sticking out sideways at 320px wide, home's cards wrap their text instead of running it
    under their buttons, and reduce motion stops the flash and pop. */
 import { createRequire } from 'node:module';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 // New routine is on the Routines page (#207): opened from Home's All routines, unless it is open already
 async function newRoutine(page) {
@@ -83,6 +83,10 @@ async function everyScreen(page, check) {
   await page.getByRole('button', { name: 'Settings' }).click();
   for (const d of await page.locator('#set details').all()) await d.locator('summary').click();
   await check(page, '#set');
+  // Templates (issue 303), from Settings, and back to it
+  await page.locator('#set').getByRole('button', { name: 'Templates' }).click();
+  await check(page, '#tpl');
+  await page.locator('#tpl').getByRole('button', { name: 'Back' }).click();
   await page.locator('#set').getByRole('button', { name: 'Back' }).click();
 
   // the Routines page (#207), its archived routines open
@@ -841,7 +845,7 @@ const settingsGaps = (page) =>
 const buttonProblems = (page, scope) =>
   page.evaluate((scope) => {
     const NOT = [
-      '.tap, .info, .olrow, .wrow, .addrow, .lrm, .pvp, .seqt, .allr', // list rows, a list's own actions, a link
+      '.tap, .info, .olrow, .wrow, .addrow, .tpl, .lrm, .pvp, .seqt, .allr', // list rows, a list's own actions, a link
       '.seg button, .days button, .swatches button', // choices
       '.ds, .nstep > button, .shmv, .wstep', // − / +, ‹ ›
       '#run .ctrl button, .volmute, .volbtn, .navl button, .tlq', // run screen, side bar, the timeline heading's details
@@ -990,6 +994,25 @@ test.describe('buttons on a computer', () => {
     }
     await expect(page.locator('#doneView').getByRole('button', { name: 'Close' })).toBeVisible();
     expect.soft(await buttonProblems(page, '#run'), 'the Done screen').toEqual([]);
+  });
+});
+
+// A new install (issue 303): Home with no routines has one Main button, New routine, and Start from a template beside it
+// as a Quiet one, a button row apart; checked like every screen, also at 200% on a 320px screen
+test.describe('a new install', () => {
+  test.use({ presets: false });
+  test('Home with no routines: two choices, the kinds and gaps of every screen', async ({ page, context }) => {
+    await page.goto('./');
+    const list = page.locator('#list');
+    await expect(list.getByRole('button', { name: 'Start from a template' })).toBeVisible();
+    await expect(list.locator('button.primary')).toHaveText(['New routine']);
+    await check(page, '#lib');
+    expect.soft(await buttonProblems(page, '#lib'), 'buttons on the empty Home').toEqual([]);
+    expect.soft(await spacingProblems(page, '#lib'), 'gaps on the empty Home').toEqual([]);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    expect.soft(await sideways(page, '#lib'), 'the empty Home at 200%').toEqual([]);
   });
 });
 
