@@ -1,4 +1,4 @@
-/* Templates (issue 303): routines to start from. A new install starts with no routines; Home and Settings offer these, and
+/* Templates (issue 303): routines to start from. A new install starts with no routines; every New offers these after a blank routine, by group, and
    picking one adds a copy you own (a new id), so it never comes back or changes on its own.
    Shadow boxing, Morning stretch and Desk break are also the guides' examples (docs/guides/examples): test/templates.test.js
    keeps them the same. A template's name is never a preset's (core/routine.js PRESETS), or canon would give the copy the
@@ -8,103 +8,15 @@ import { CV } from './routine.js';
 /**
  * @typedef {object} Template
  * @property {string} key stable name for tests and the action that adds it
+ * @property {string} group the heading it is listed under on New routine
  * @property {string} desc one short line under its name
  * @property {any} r the routine, without id and cv
  */
 /** @type {Template[]} */
 const TEMPLATES = [
   {
-    key: 'stretch',
-    desc: 'Standing, then on the floor, one step at a time',
-    r: {
-      name: 'Morning stretch',
-      icon: 'wind',
-      color: 'purple',
-      rounds: 1,
-      rest: 0,
-      prep: 5,
-      days: [0, 1, 2, 3, 4, 5, 6],
-      when: 'am',
-      blocks: [
-        {
-          id: 'b-standing',
-          type: 'seq',
-          name: 'Standing',
-          work: 10,
-          steps:
-            'Neck: slowly left and right\nShoulders: roll back\nArms: big circles forward\nReach up, then fold forward @20',
-        },
-        {
-          id: 'b-floor',
-          type: 'seq',
-          name: 'On the floor',
-          work: 30,
-          steps:
-            'Lie down on the mat @tap\nKnees to chest\nBoth knees to the left\nBoth knees to the right\nArms wide, breathe @15',
-        },
-      ],
-    },
-  },
-  {
-    key: 'desk',
-    desc: 'A few minutes away from the screen',
-    r: {
-      name: 'Desk break',
-      icon: 'timer',
-      color: 'teal',
-      rounds: 1,
-      rest: 0,
-      prep: 5,
-      days: [1, 2, 3, 4, 5],
-      when: 'mid',
-      blocks: [
-        { id: 'b-walk', type: 'timed', name: 'Walk', work: 60, cue: 'Stand up and walk around' },
-        { id: 'b-shoulders', type: 'timed', name: 'Shoulders', work: 30, cue: 'Roll your shoulders back, slowly' },
-        { id: 'b-eyes', type: 'timed', name: 'Eyes', work: 20, cue: 'Look out of the window, far away' },
-        { id: 'b-breathe', type: 'timed', name: 'Breathe', work: 30, cue: 'Breathe in for four, out for six' },
-      ],
-    },
-  },
-  {
-    key: 'study',
-    desc: '25 minutes of focus, 5 off, four times',
-    r: {
-      name: 'Study block',
-      icon: 'target',
-      color: 'yellow',
-      rounds: 4,
-      rest: 0,
-      prep: 5,
-      blocks: [
-        { id: 'b-focus', type: 'timed', name: 'Focus', work: 1500, cue: 'Phone away, one task' },
-        { id: 'b-break', type: 'rest', name: 'Break', work: 300 },
-      ],
-    },
-  },
-  {
-    key: 'cleanup',
-    desc: 'Chores one by one, each with its own time',
-    r: {
-      name: 'Quick clean-up',
-      icon: 'star',
-      color: 'pink',
-      rounds: 1,
-      rest: 0,
-      prep: 5,
-      blocks: [
-        {
-          id: 'b-chores',
-          type: 'seq',
-          name: 'Chores',
-          work: 120,
-          steps:
-            'Clear the table @2:00\nDishes away @3:00\nWipe the counters @2:00\nQuick sweep @3:00\nTake out the bin @tap',
-        },
-      ],
-    },
-  },
-  {
     key: 'kettlebell',
+    group: 'Workouts',
     desc: 'Swings, goblet squats, rows and halos',
     r: {
       name: 'Kettlebell basics',
@@ -144,6 +56,7 @@ const TEMPLATES = [
   },
   {
     key: 'dumbbell',
+    group: 'Workouts',
     desc: 'Deadlifts, thrusters, rows and lunges',
     r: {
       name: 'Dumbbell full body',
@@ -191,6 +104,7 @@ const TEMPLATES = [
   },
   {
     key: 'band',
+    group: 'Workouts',
     desc: 'Pull-aparts, rows, presses and face pulls',
     r: {
       name: 'Band upper body',
@@ -235,6 +149,7 @@ const TEMPLATES = [
   },
   {
     key: 'boxing',
+    group: 'Workouts',
     desc: 'Combos called out, three rounds of three minutes',
     r: {
       name: 'Shadow boxing',
@@ -275,6 +190,100 @@ const TEMPLATES = [
           maxGap: 0.5,
           vfit: 'pace',
           lastOnly: true,
+        },
+      ],
+    },
+  },
+  {
+    key: 'stretch',
+    group: 'Stretch and breaks',
+    desc: 'Standing, then on the floor, one step at a time',
+    r: {
+      name: 'Morning stretch',
+      icon: 'wind',
+      color: 'purple',
+      rounds: 1,
+      rest: 0,
+      prep: 5,
+      days: [0, 1, 2, 3, 4, 5, 6],
+      when: 'am',
+      blocks: [
+        {
+          id: 'b-standing',
+          type: 'seq',
+          name: 'Standing',
+          work: 10,
+          steps:
+            'Neck: slowly left and right\nShoulders: roll back\nArms: big circles forward\nReach up, then fold forward @20',
+        },
+        {
+          id: 'b-floor',
+          type: 'seq',
+          name: 'On the floor',
+          work: 30,
+          steps:
+            'Lie down on the mat @tap\nKnees to chest\nBoth knees to the left\nBoth knees to the right\nArms wide, breathe @15',
+        },
+      ],
+    },
+  },
+  {
+    key: 'desk',
+    group: 'Stretch and breaks',
+    desc: 'A few minutes away from the screen',
+    r: {
+      name: 'Desk break',
+      icon: 'timer',
+      color: 'teal',
+      rounds: 1,
+      rest: 0,
+      prep: 5,
+      days: [1, 2, 3, 4, 5],
+      when: 'mid',
+      blocks: [
+        { id: 'b-walk', type: 'timed', name: 'Walk', work: 60, cue: 'Stand up and walk around' },
+        { id: 'b-shoulders', type: 'timed', name: 'Shoulders', work: 30, cue: 'Roll your shoulders back, slowly' },
+        { id: 'b-eyes', type: 'timed', name: 'Eyes', work: 20, cue: 'Look out of the window, far away' },
+        { id: 'b-breathe', type: 'timed', name: 'Breathe', work: 30, cue: 'Breathe in for four, out for six' },
+      ],
+    },
+  },
+  {
+    key: 'study',
+    group: 'Focus and chores',
+    desc: '25 minutes of focus, 5 off, four times',
+    r: {
+      name: 'Study block',
+      icon: 'target',
+      color: 'yellow',
+      rounds: 4,
+      rest: 0,
+      prep: 5,
+      blocks: [
+        { id: 'b-focus', type: 'timed', name: 'Focus', work: 1500, cue: 'Phone away, one task' },
+        { id: 'b-break', type: 'rest', name: 'Break', work: 300 },
+      ],
+    },
+  },
+  {
+    key: 'cleanup',
+    group: 'Focus and chores',
+    desc: 'Chores one by one, each with its own time',
+    r: {
+      name: 'Quick clean-up',
+      icon: 'star',
+      color: 'pink',
+      rounds: 1,
+      rest: 0,
+      prep: 5,
+      blocks: [
+        {
+          id: 'b-chores',
+          type: 'seq',
+          name: 'Chores',
+          work: 120,
+          steps:
+            'Clear the table @2:00\nDishes away @3:00\nWipe the counters @2:00\nQuick sweep @3:00\nTake out the bin @tap',
         },
       ],
     },

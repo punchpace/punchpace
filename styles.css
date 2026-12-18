@@ -679,15 +679,13 @@ h2 {
 /* Home's rows: no lines, 8px apart (items in a list), each as tall as its tap targets; sections stand apart by space
    and their titles (issue 204) */
 #list .grp,
-#rlist .grp,
-#tplList .grp {
+#rlist .grp {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 #list .grp > .rcard,
-#rlist .grp > .rcard,
-#tplList .grp > .rcard {
+#rlist .grp > .rcard {
   min-height: var(--size-target);
 }
 .rcard .dot {
@@ -2517,9 +2515,70 @@ header {
 .addrow .ic {
   color: var(--accent-text);
 }
-/* New routine (issue 303): Blank routine first, right under the title, then the templates as a section of their own */
-#tplList > .addrow {
-  margin-top: 0;
+/* New routine (issue 303): each choice a row on the page, no box (Focus), the whole row one button (a list row, not a
+   text button): Blank routine first, then the templates under their group's slash heading, 24px apart (sections), rows
+   apart as items in a list */
+.tplg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+#tplList > .sech {
+  margin: var(--space-6) 0 var(--space-2);
+}
+.tplc {
+  --lead: 10px; /* the dot, or the blank routine's + */
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--size-target-lg);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+}
+.tplc:hover {
+  background: none;
+}
+.tplnew {
+  --lead: 20px;
+}
+.tplh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.tplh b {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.tplh > .muted {
+  flex: none;
+}
+.tplc .dot {
+  width: var(--lead);
+  height: var(--lead);
+  border-radius: var(--radius-round);
+  background: var(--c);
+  flex: none;
+}
+.tplh > .ic {
+  color: var(--accent-text);
+  flex: none;
+}
+/* what it is, under the name: lined up with the name, past the dot */
+.tpld {
+  padding-inline-start: calc(var(--lead) + var(--space-3));
+  font-size: var(--fs-sm);
 }
 .addrow:hover {
   background: none;

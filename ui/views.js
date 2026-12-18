@@ -21,7 +21,7 @@ import {
   weekCount,
 } from '../core/schedule.js';
 import { build } from '../core/steps.js';
-import { dayWords, dk, fmt, hhmm } from '../core/time.js';
+import { dayWords, dk, durWords, fmt, hhmm } from '../core/time.js';
 import {
   autoT,
   autosave,
@@ -482,16 +482,39 @@ let TPLBACK = 'lib';
 function openTemplates(from) {
   TPLBACK = from === 'routines' ? from : 'lib';
   if (editOn() && cur) leaveEditor(); // the side bar's New routine while editing: the routine is kept first
-  /* the Routines page's rows (issue 207): the name, then how long it takes, then + where a routine has its today toggle. The
-     row's name and details are the one control (Add …, its line as the description); the + does the same for a tap or
-     a mouse, so it is left out of the tab order and what a screen reader reads */
+  /* each choice is one row, the whole row the button: a blank routine first, then the templates under their group's
+     heading. A row's first line is its name and about how long it takes, in minutes (a template's exact time means
+     little before you make it yours), the line under it what it is */
+  const card = (act, cls, lead, name, len, line) =>
+    `<button type="button" class="tplc ${cls}" ${act}><span class="tplh">${lead}<b>${esc(name)}</b>${len ? `<span class="muted">${len}</span>` : ''}</span><span class="muted tpld">${esc(line)}</span></button>`;
+  const groups = [...new Set(TEMPLATES.map((t) => t.group))];
   document.getElementById('tplList').innerHTML =
-    `<button class="addrow" ${does('click:newRoutine', TPLBACK)}>${svgi('plus', 20, 2.5)}Blank routine</button><div class="sech">Or start from a template</div><div class="grp">${TEMPLATES.map(
-      (t) => {
-        const add = does('click:addTemplate', t.key);
-        return `<div class="card rcard rrow ${rc(t.r.color)}">${dotHtml()}<button type="button" class="info tap" ${add} aria-description="${esc(t.desc)}"><b><span class="sr">Add </span>${esc(t.r.name)}</b><span class="muted">~${fmt(totOf(norm(fromTemplate(t, 'x'))))}</span></button><button type="button" class="ghost tg" ${add} tabindex="-1" aria-hidden="true" title="Add">${svgi('plus', 20)}</button></div>`;
-      },
-    ).join('')}</div>`;
+    card(
+      does('click:newRoutine', TPLBACK),
+      'tplnew',
+      svgi('plus', 20, 2.5),
+      'Blank routine',
+      '',
+      'Add your own steps',
+    ) +
+    groups
+      .map(
+        (g) =>
+          `<div class="sech">${esc(g)}</div><div class="tplg">${TEMPLATES.filter((t) => t.group === g)
+            .map((t) => {
+              const min = Math.max(1, Math.round(totOf(norm(fromTemplate(t, 'x'))) / 60));
+              return card(
+                does('click:addTemplate', t.key),
+                rc(t.r.color),
+                dotHtml(),
+                t.r.name,
+                `~${durWords(min * 60)}`,
+                t.desc,
+              );
+            })
+            .join('')}</div>`,
+      )
+      .join('');
   show('tpl');
 }
 function closeTemplates() {
