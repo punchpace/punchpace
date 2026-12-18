@@ -58,7 +58,7 @@ flowchart TD
 ## Try an example
 
 Each guide has an example routine.
-Shadow boxing, Desk break and Morning stretch are also templates in the app: **Start from a template** on an empty Home, or **Settings → Data → Reset → Templates**.
+Shadow boxing, Desk break and Morning stretch are also templates in the app: **Start from a template** at the end of **Routines** (or on Home, before you have any).
 To add any example to the app:
 
 1. Open the example's file on GitHub and choose **Download raw file**.

@@ -2507,6 +2507,10 @@ header {
   font-weight: 500;
   font-size: var(--fs-md);
 }
+.addrow {
+  white-space: normal; /* "Start from a template" at a large text size wraps instead of running off the screen */
+  text-align: start;
+}
 .addrow .ic {
   color: var(--accent-text);
 }

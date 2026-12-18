@@ -449,6 +449,8 @@ function renderRoutines() {
         )
         .join('')}</div>`
     : `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>`;
+  // the templates (issue 303), where routines are made: a row of its own at the end of the list
+  el.innerHTML += `<button class="addrow" ${does('click:openTemplates', 'routines')}>${svgi('plus', 20, 2.5)}Start from a template</button>`;
   const ab = arc.length
     ? `<div class="lfoot"><button class="ghost" ${does('click:toggleArch')} aria-expanded="${archOpen}">Archived (${arc.length})<span class="chev">${svgi('right', 16)}</span></button></div>`
     : '';

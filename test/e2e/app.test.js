@@ -103,6 +103,14 @@ test.describe('the first run', () => {
     await expect(page.locator('#set')).toHaveClass(/\bon\b/);
     const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')).map((r) => r.id));
     expect(new Set(ids).size).toBe(2);
+
+    // with routines, the templates are at the end of the Routines page, which they go back to
+    await page.locator('#set').getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'All routines' }).click();
+    await page.locator('#routines').getByRole('button', { name: 'Start from a template' }).click();
+    await page.getByRole('button', { name: 'Add Desk break' }).click();
+    await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+    await expect(page.locator('#rlist')).toContainText('Desk break');
   });
 });
 
