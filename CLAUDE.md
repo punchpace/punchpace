@@ -54,6 +54,8 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - `design/`: the design tokens (`tokens.json`), the script that writes `tokens.css` from them, the one that writes the style guide (`guide.js`), and the design rules (`design/README.md`).
   `design.html` is the style guide, deployed at https://punchpace.app/design.html: every token and the real components, generated (never edit it), with its own script `design.js`.
 - `schema/routine.schema.json`: the routine format (JSON Schema), versioned by `cv`; served with the site.
+- `docs/guides/`: the user guides (#85): which step to use when, one page per step type, best practices, and an example routine per guide in `examples/`, checked by `test/guides.test.js`.
+  A change to a step's fields, labels or behaviour updates its guide.
 - `docs/multi-device.md`: how a running workout behaves across devices and windows.
   Read it before changing `ui/runner.js` or the run parts of `ui/sync.js`, and update it with them.
 - `test/`: Vitest tests for `core/`, one file per module; `test/rules/` for the database rules; `test/e2e/` for the Playwright browser tests (`a11y.test.js` checks every screen against the design and accessibility rules).

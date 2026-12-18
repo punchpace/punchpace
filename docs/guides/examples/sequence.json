@@ -1,0 +1,32 @@
+{
+  "routines": [
+    {
+      "id": "guide-sequence",
+      "cv": 3,
+      "name": "Morning stretch",
+      "icon": "wind",
+      "color": "purple",
+      "rounds": 1,
+      "rest": 0,
+      "prep": 5,
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "when": "am",
+      "blocks": [
+        {
+          "id": "b-standing",
+          "type": "seq",
+          "name": "Standing",
+          "work": 10,
+          "steps": "Neck: slowly left and right\nShoulders: roll back\nArms: big circles forward\nReach up, then fold forward @20"
+        },
+        {
+          "id": "b-floor",
+          "type": "seq",
+          "name": "On the floor",
+          "work": 30,
+          "steps": "Lie down on the mat @tap\nKnees to chest\nBoth knees to the left\nBoth knees to the right\nArms wide, breathe @15"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "routines": [
+    {
+      "id": "guide-reps",
+      "cv": 3,
+      "name": "Strength basics",
+      "icon": "dumbbell",
+      "color": "orange",
+      "rounds": 3,
+      "rest": 60,
+      "prep": 10,
+      "sec": 1,
+      "notes": "Squats at a steady pace the app counts; push-ups at your own pace, one tap per push-up.",
+      "blocks": [
+        {
+          "id": "b-squats",
+          "type": "reps",
+          "name": "Squats",
+          "reps": 12,
+          "counts": 3,
+          "mode": "guided",
+          "cues": "Down, Hold, Up",
+          "display": "both",
+          "restAfter": 20
+        },
+        {
+          "id": "b-lunges",
+          "type": "reps",
+          "name": "Lunges",
+          "reps": 8,
+          "counts": 2,
+          "tempo": 1.5,
+          "mode": "guided",
+          "cues": "Left leg, Right leg",
+          "display": "cue",
+          "restAfter": 20
+        },
+        {
+          "id": "b-pushups",
+          "type": "reps",
+          "name": "Push-ups",
+          "reps": 10,
+          "counts": 2,
+          "mode": "tap"
+        }
+      ]
+    }
+  ]
+}
