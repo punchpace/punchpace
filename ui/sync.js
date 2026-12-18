@@ -3,7 +3,7 @@ import { does } from './actions.js';
 import { runLive, unbox } from '../core/engine.js';
 import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
 import { PRESETS } from '../core/routine.js';
-import { WIPE_KEY, appKeys, latest, runWhere, storageChange } from '../core/windows.js';
+import { WIPE_KEY, appKeys, latest, runWhere, storageChange, storedDoc } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
 import { esc, rc, svgi, toast } from './html.js';
 import {
@@ -57,6 +57,7 @@ import {
   setSNAP,
   snapOf,
   staleData,
+  lostWrites,
   store,
 } from './storage.js';
 import { renderList, renderParts, show } from './views.js';
@@ -269,19 +270,7 @@ function applyRemote(raw, stored = true) {
   });
   if (stored) saveSYN();
   if (Object.keys(got).length) {
-    const ids = Object.keys(SYN.items)
-      .filter((k) => k.startsWith('r/'))
-      .map((k) => k.slice(2));
-    const m = merge(localDoc(), docOf(got), ids);
-    setR(m.routines);
-    META.deleted = m.deleted;
-    META.orderTs = m.order.ts;
-    if (m.parts) META.parts = m.parts;
-    setH(m.history);
-    setHDEL(m.hdel);
-    saveH();
-    setSNAP(snapOf());
-    saveRaw();
+    useDoc(merge(localDoc(), docOf(got), syncedIds()));
     redraw();
     if (LAST && LAST.ask && H.some((h) => h.id === LAST.entry.id)) {
       LAST.ask = false;
@@ -292,6 +281,22 @@ function applyRemote(raw, stored = true) {
   }
   return changed(itemsOf(localDoc()), SYN.items).length > 0;
 }
+/* a merged document (core/merge.js) becomes this window's data, and is saved */
+function useDoc(m) {
+  setR(m.routines);
+  META.deleted = m.deleted;
+  META.orderTs = m.order.ts;
+  if (m.parts) META.parts = m.parts;
+  setH(m.history);
+  setHDEL(m.hdel);
+  saveH();
+  setSNAP(snapOf());
+  saveRaw();
+}
+const syncedIds = () =>
+  Object.keys(SYN.items)
+    .filter((k) => k.startsWith('r/'))
+    .map((k) => k.slice(2));
 /* the screens that show routines and history, after the data changed underneath them */
 function redraw() {
   renderList();
@@ -305,8 +310,9 @@ function redraw() {
    After a wipe it starts over: its editor draft is dropped so a deleted routine can't come back from there. A burst of
    writes is read once. An open editor stays open (saving merges into the new data); a workout keeps running */
 let otherT = null,
-  otherData = false;
-function fromOtherWindow(key) {
+  otherData = false,
+  theirs = {}; // each data key's newest value from the other windows' storage events
+function fromOtherWindow(key, value) {
   const kind = storageChange(key);
   if (!kind) return;
   if (kind === 'wipe') {
@@ -316,7 +322,10 @@ function fromOtherWindow(key) {
     location.reload();
     return;
   }
-  if (kind === 'data') otherData = true;
+  if (kind === 'data') {
+    otherData = true;
+    theirs[key] = value;
+  }
   clearTimeout(otherT);
   otherT = setTimeout(() => {
     if (otherData) return takeStored();
@@ -330,12 +339,28 @@ function fromOtherWindow(key) {
 function takeStored() {
   clearTimeout(otherT);
   otherData = false;
+  const lost = lostWrites(theirs);
+  theirs = {};
   reloadSYN();
   if (!reloadData()) return;
+  if (lost) keepLost(lost);
   redraw();
   updHistBtn();
   banner();
   if (CU && changed(itemsOf(localDoc()), SYN.items).length) scheduleSync();
+}
+/* this window saved over what another window wrote before that write reached it (lostWrites): merge that window's
+   version back in, so its deletions and edits stay, as they would coming from another device (settings keep this
+   window's save: they have no times to merge by). Saved only when it
+   changes something: a window whose own save was already merged must not bounce the same data back and forth */
+function keepLost(lost) {
+  let m;
+  try {
+    m = merge(localDoc(), storedDoc(lost), syncedIds());
+  } catch (e) {
+    return;
+  }
+  if (JSON.stringify(itemsOf(m)) !== JSON.stringify(itemsOf(localDoc()))) useDoc(m);
 }
 /* items from the account: on start (first) the changes since this device last looked, then each change */
 function onRemote(raw, first, legacy, empty) {

@@ -25,6 +25,7 @@ What each module holds:
 - `windows.js`: what another open window's storage change means, and which window of this device plays a running workout (`playsHere`, `restoreAs`, `isCopy`, `runWhere`; #79, `docs/multi-device.md`).
   Anything that clears this device's data writes `WIPE_KEY` so the other windows reload.
   A sync's answer is merged into what's stored now, read again first if another window wrote meanwhile (`staleData` in `ui/storage.js`, #260).
+  The browser passes writes between windows with a delay, so a window can still save over a write on its way; when that write's storage event comes, its value is merged back in (`lostKeys`, `storedDoc`; `lostWrites` and `keepLost` in `ui/`; #309).
 - `stats.js`: usage counts (#129): the events that can be counted, the queue, the write that adds them, and `npm run stats`'s table.
   Only event names and the day are ever sent; `database.rules.json` accepts exactly `EVENTS` (`test/stats.test.js` checks).
 - `report.js`: problem reports from Settings → About: the text and the email and issue links; never routines or account details.

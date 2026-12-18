@@ -229,11 +229,14 @@ async function steady(page, ms) {
     const parts = ['big', 'call', 'cueLine', 'phase', 'prog', 'kindL'];
     const seen = Object.fromEntries(parts.map((id) => [id, new Set()]));
     const calls = new Set(),
-      cut = new Set();
+      cut = new Set(),
+      bigs = new Set(); // the numbers shown, so a countdown is checked by what was on screen, not by when
+
     const end = performance.now() + ms;
     while (performance.now() < end) {
       await new Promise(requestAnimationFrame);
       calls.add(document.getElementById('call').textContent);
+      bigs.add(document.getElementById('big').textContent);
       // the combo and the cue line keep a fixed room: a longer text gets smaller to fit, it's never cut off
       for (const e of [document.getElementById('call'), document.getElementById('cueLine')])
         if (e.textContent && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1))
@@ -255,6 +258,7 @@ async function steady(page, ms) {
     }
     return {
       calls: calls.size,
+      bigs: [...bigs],
       cut: [...cut],
       moved: Object.entries(seen)
         .filter(([, v]) => v.size > 1)
@@ -317,13 +321,14 @@ for (const [timer, w, h] of [
       expect.soft(box.moved, 'moved during combos').toEqual([]);
       expect.soft(box.cut, 'cut off').toEqual([]);
       await page.getByRole('button', { name: 'Next', exact: true }).click(); // to the reps
-      await page.waitForTimeout(300);
+      await expect(page.locator('#cueLine')).not.toBeEmpty(); // the first count's word: the step is running
       const counts = await steady(page, 3000);
       expect.soft(counts.moved, 'moved during counts').toEqual([]);
       await page.getByRole('button', { name: 'Next', exact: true }).click(); // to the sequence's first move: 12, 11, …
-      await expect(page.locator('#big')).toHaveText('11', { timeout: 3000 });
-      const down = await steady(page, 2500);
-      expect(await page.locator('#big').textContent(), 'past 10 while recording').toMatch(/^[89]$/);
+      /* recorded from the start of the move until past 10, by what was on screen: a wait for 11 can miss its one
+         second on a busy machine (#309) */
+      const down = await steady(page, 3500);
+      expect(down.bigs, 'past 10 while recording').toEqual(expect.arrayContaining(['10', '9']));
       expect.soft(down.moved, 'moved counting down past 10').toEqual([]);
       expect.soft(counts.cut, 'cut off').toEqual([]);
       await page.getByRole('button', { name: 'Stop' }).click();
