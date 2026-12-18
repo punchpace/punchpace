@@ -30,6 +30,8 @@ async function newRoutine(page) {
   if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
     await page.getByRole('button', { name: 'All routines' }).click();
   await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+  // New opens the choice of a blank routine or a template (issue 303)
+  await page.locator('#tpl').getByRole('button', { name: 'Blank routine' }).click();
 }
 
 const edit = (page) => page.locator('#edit');

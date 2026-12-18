@@ -37,6 +37,7 @@ timeout 90 bash -c 'until curl -sf http://127.0.0.1:4174/ >/dev/null; do sleep 0
 ```bash
 node .claude/skills/run-punchpace/driver.mjs <<'EOF'
 click button:New routine
+click button:Blank routine
 fill #eName Agent smoke
 click button:Timed
 click #edit button:Start

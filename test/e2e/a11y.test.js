@@ -12,6 +12,8 @@ async function newRoutine(page) {
   if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
     await page.getByRole('button', { name: 'All routines' }).click();
   await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+  // New opens the choice of a blank routine or a template (issue 303)
+  await page.locator('#tpl').getByRole('button', { name: 'Blank routine' }).click();
 }
 
 const AXE = createRequire(import.meta.url).resolve('axe-core');
@@ -88,8 +90,8 @@ async function everyScreen(page, check) {
   // the Routines page (#207), its archived routines open
   await page.getByRole('button', { name: 'All routines' }).click();
   await check(page, '#routines');
-  // Templates (issue 303), from the end of the Routines page, and back to it
-  await page.locator('#routines').getByRole('button', { name: 'Start from a template' }).click();
+  // New routine (issue 303): a blank one or a template, from the Routines page, and back to it
+  await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
   await check(page, '#tpl');
   await page.locator('#tpl').getByRole('button', { name: 'Back' }).click();
   await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
@@ -998,14 +1000,14 @@ test.describe('buttons on a computer', () => {
   });
 });
 
-// A new install (issue 303): Home with no routines has one Main button, New routine, and Start from a template beside it
-// as a Quiet one, a button row apart; checked like every screen, also at 200% on a 320px screen
+// A new install (issue 303): Home with no routines has one button, New routine, the Main one; checked like every screen,
+// also at 200% on a 320px screen
 test.describe('a new install', () => {
   test.use({ presets: false });
   test('Home with no routines: two choices, the kinds and gaps of every screen', async ({ page, context }) => {
     await page.goto('./');
     const list = page.locator('#list');
-    await expect(list.getByRole('button', { name: 'Start from a template' })).toBeVisible();
+    await expect(list.getByRole('button')).toHaveText(['New routine']);
     await expect(list.locator('button.primary')).toHaveText(['New routine']);
     await check(page, '#lib');
     expect.soft(await buttonProblems(page, '#lib'), 'buttons on the empty Home').toEqual([]);
@@ -1707,9 +1709,13 @@ test('keyboard only: make a routine, put it on today, move it, start it and stop
   await tabTo(page, '#lib [data-on="click:openRoutines"]');
   await page.keyboard.press('Enter');
   await expect(page.locator('#routines h2')).toBeFocused();
-  await tabTo(page, '#routines [data-on="click:newRoutine"]');
+  await tabTo(page, '#routines [data-on="click:openTemplates"]');
   await page.keyboard.press('Enter');
-  // a view that opens moves focus to its heading, where a screen reader starts reading
+  // a view that opens moves focus to its heading, where a screen reader starts reading: New routine (issue 303), then
+  // the editor
+  await expect(page.locator('#tpl h2')).toBeFocused();
+  await tabTo(page, '#tpl button', 'Blank routine');
+  await page.keyboard.press('Enter');
   await expect(page.locator('#eTitle')).toBeFocused();
   await expect(page.locator('#eTitle')).toHaveText('New routine');
   await tabTo(page, '#e2Name');
@@ -1722,7 +1728,7 @@ test('keyboard only: make a routine, put it on today, move it, start it and stop
   await page.keyboard.press('Enter');
   // a new routine is shown on the Routines page (#207), focus back on New; the today toggle puts it on today
   await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#routines [data-on="click:newRoutine"]')).toBeFocused();
+  await expect(page.locator('#routines [data-on="click:openTemplates"]')).toBeFocused();
   const tog = page.getByRole('button', { name: 'Today: Keyboard test' });
   await tabTo(page, '#rlist .tg[aria-label="Today: Keyboard test"]');
   await page.keyboard.press('Enter');

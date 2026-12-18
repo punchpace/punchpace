@@ -22,7 +22,19 @@ import {
 } from '../core/schedule.js';
 import { build } from '../core/steps.js';
 import { dayWords, dk, fmt, hhmm } from '../core/time.js';
-import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
+import {
+  autoT,
+  autosave,
+  cur,
+  editOn,
+  fillEditor,
+  leaveEditor,
+  openEditor,
+  readHead,
+  saveRoutine,
+  setCur,
+  vfAll,
+} from './editor.js';
 import { openHist, updHistBtn } from './history.js';
 import { layerOff, layerPop } from './outline.js';
 import { homeSide, openWeek, renderWeek } from './week.js';
@@ -373,7 +385,7 @@ function renderList() {
     ? arc.length
       ? `<p class="muted">All routines are archived.</p>` + all
       : // a new install (issue 303): make one, or start from a template
-        `<p class="muted m-0">No routines yet.</p><div class="row mt-3"><button class="primary" ${does('click:newRoutine')}>New routine</button><button ${does('click:openTemplates')}>Start from a template</button></div>`
+        `<p class="muted m-0">No routines yet.</p><div class="row mt-3"><button class="primary" ${does('click:openTemplates')}>New routine</button></div>`
     : (hx
         ? hero(hx) + (rest.length ? today(rest, 'Later today') : '')
         : rest.length
@@ -449,8 +461,6 @@ function renderRoutines() {
         )
         .join('')}</div>`
     : `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>`;
-  // the templates (issue 303), where routines are made: a row of its own at the end of the list
-  el.innerHTML += `<button class="addrow" ${does('click:openTemplates', 'routines')}>${svgi('plus', 20, 2.5)}Start from a template</button>`;
   const ab = arc.length
     ? `<div class="lfoot"><button class="ghost" ${does('click:toggleArch')} aria-expanded="${archOpen}">Archived (${arc.length})<span class="chev">${svgi('right', 16)}</span></button></div>`
     : '';
@@ -466,18 +476,22 @@ function renderRoutines() {
           .join('')
       : '');
 }
-/* Templates (issue 303): routines to start from, as a new install has none. A row adds a copy you own and goes back where you
-   came from (Home or Routines) */
+/* New routine (issue 303): every New opens this. A blank routine opens the editor; a template's row adds a copy you own
+   and goes back where you came from (Home or Routines). A new install has no routines, so this is where it starts */
 let TPLBACK = 'lib';
 function openTemplates(from) {
   TPLBACK = from === 'routines' ? from : 'lib';
+  if (editOn() && cur) leaveEditor(); // the side bar's New routine while editing: the routine is kept first
   /* the Routines page's rows (issue 207): the name, then how long it takes, then + where a routine has its today toggle. The
      row's name and details are the one control (Add …, its line as the description); the + does the same for a tap or
      a mouse, so it is left out of the tab order and what a screen reader reads */
-  document.getElementById('tplList').innerHTML = `<div class="grp">${TEMPLATES.map((t) => {
-    const add = does('click:addTemplate', t.key);
-    return `<div class="card rcard rrow ${rc(t.r.color)}">${dotHtml()}<button type="button" class="info tap" ${add} aria-description="${esc(t.desc)}"><b><span class="sr">Add </span>${esc(t.r.name)}</b><span class="muted">~${fmt(totOf(norm(fromTemplate(t, 'x'))))}</span></button><button type="button" class="ghost tg" ${add} tabindex="-1" aria-hidden="true" title="Add">${svgi('plus', 20)}</button></div>`;
-  }).join('')}</div>`;
+  document.getElementById('tplList').innerHTML =
+    `<button class="addrow" ${does('click:newRoutine', TPLBACK)}>${svgi('plus', 20, 2.5)}Blank routine</button><div class="sech">Or start from a template</div><div class="grp">${TEMPLATES.map(
+      (t) => {
+        const add = does('click:addTemplate', t.key);
+        return `<div class="card rcard rrow ${rc(t.r.color)}">${dotHtml()}<button type="button" class="info tap" ${add} aria-description="${esc(t.desc)}"><b><span class="sr">Add </span>${esc(t.r.name)}</b><span class="muted">~${fmt(totOf(norm(fromTemplate(t, 'x'))))}</span></button><button type="button" class="ghost tg" ${add} tabindex="-1" aria-hidden="true" title="Add">${svgi('plus', 20)}</button></div>`;
+      },
+    ).join('')}</div>`;
   show('tpl');
 }
 function closeTemplates() {

@@ -2517,6 +2517,10 @@ header {
 .addrow .ic {
   color: var(--accent-text);
 }
+/* New routine (issue 303): Blank routine first, right under the title, then the templates as a section of their own */
+#tplList > .addrow {
+  margin-top: 0;
+}
 .addrow:hover {
   background: none;
   color: var(--accent-text);
