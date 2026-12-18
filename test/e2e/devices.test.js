@@ -247,6 +247,34 @@ test('a routine deleted while it runs finishes with only Close', async ({ browse
   expect(await logged(pc)).toEqual([shared.sid]);
 });
 
+/* #309: the browser passes another window's write on with a delay, so this window (here: its first sync) can save its
+   copy over a delete that is on its way. The delete's storage events then arrive while storage holds this window's copy.
+   Made to happen every time by sending those events while storage still holds this window's copy */
+test('a delete in another window stays when this window saved over it before the delete reached it', async ({
+  browser,
+  baseURL,
+}) => {
+  const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
+  await pc.evaluate(() => {
+    const meta = JSON.parse(localStorage.getItem('rf2_meta'));
+    const theirs = {
+      rf2_routines: '[]',
+      rf2_meta: JSON.stringify({ ...meta, deleted: { ...meta.deleted, short: Date.now() } }),
+    };
+    for (const [key, newValue] of Object.entries(theirs))
+      dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
+  });
+  const ids = () =>
+    pc.evaluate(async () => ({
+      shown: (await import('./ui/storage.js')).R.map((r) => r.id),
+      stored: JSON.parse(localStorage.getItem('rf2_routines')).map((r) => r.id),
+      deleted: Object.keys(JSON.parse(localStorage.getItem('rf2_meta')).deleted),
+    }));
+  await expect.poll(ids).toEqual({ shown: [], stored: [], deleted: ['short'] });
+  await expect(pc.locator('#list')).not.toContainText('Short');
+  await expect.poll(() => account['r/short'] && account['r/short'].del).toBeTruthy(); // and the account hears of it
+});
+
 /* #260: another window deletes one routine and renames the other while this window's sync waits for the account's
    answer. The answer is merged into that window's version, not this window's old copy, and the changes reach the account */
 test('changes made in another window survive a sync that was running at that moment', async ({ browser, baseURL }) => {

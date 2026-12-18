@@ -1,7 +1,7 @@
 /* Data on this device: own keys (rf2_*) since v2; v1 data (rf_*) is never written. First open copies v1 routines, settings
    and history (not the gist token). Every write goes through store(). */
 import { DEF_SET, PRESETS, canon, sig } from '../core/routine.js';
-import { DATA_KEYS } from '../core/windows.js';
+import { DATA_KEYS, lostKeys } from '../core/windows.js';
 import { toast } from './html.js';
 import { scheduleSync } from './sync.js';
 try {
@@ -136,6 +136,18 @@ function staleData() {
     return false;
   }
 }
+/* what other windows wrote (theirs: each data key's newest value from their storage events) that this window's own later
+   save replaced before their event arrived (lostKeys in core/windows.js, issue 309): what's stored, with their values
+   for those keys, or null when nothing was lost. Read before reloadData, which forgets what this window wrote */
+function lostWrites(theirs) {
+  try {
+    const raw = Object.fromEntries(DATA_KEYS.map((k) => [k, localStorage.getItem(k)]));
+    const lost = lostKeys(theirs, raw, KNOWN);
+    return lost.length ? { ...raw, ...Object.fromEntries(lost.map((k) => [k, theirs[k]])) } : null;
+  } catch (e) {
+    return null;
+  }
+}
 function reloadSY() {
   try {
     SY.last = (JSON.parse(localStorage.getItem('rf2_sync') || 'null') || {}).last || 0;
@@ -175,6 +187,7 @@ export {
   reloadData,
   reloadSY,
   staleData,
+  lostWrites,
   setR,
   setH,
   setHDEL,

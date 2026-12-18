@@ -415,7 +415,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // another window of the app on this device changed what's stored: take it over (ui/sync.js fromOtherWindow)
 addEventListener('storage', (e) => {
-  if (e.storageArea === localStorage) fromOtherWindow(e.key);
+  if (e.storageArea === localStorage) fromOtherWindow(e.key, e.newValue);
 });
 // the running workout across this device's windows (#79): which one plays it, and what it does (ui/sync.js fromWindow)
 if (BC) BC.onmessage = (e) => fromWindow(e.data);

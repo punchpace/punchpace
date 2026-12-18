@@ -19,6 +19,42 @@ function storageChange(key) {
   return null;
 }
 
+/* The browser passes one window's storage writes to the others with a delay, so a window that checks storage before
+   it saves (staleData in ui/storage.js) can still save its old copy over a write that is on its way, such as a routine
+   deleted in another tab (issue 309). The storage event comes afterwards: its value (theirs) differs from what's stored,
+   and what's stored is this window's own last write (known). Those keys are lost writes, to merge back in */
+/**
+ * @param {Record<string, string | null>} theirs each data key's newest value from the other windows' storage events
+ * @param {Record<string, string | null>} stored what storage holds now
+ * @param {Record<string, string | null>} known what this window last wrote or read for each key
+ * @returns {string[]}
+ */
+function lostKeys(theirs, stored, known) {
+  return Object.keys(theirs).filter(
+    (k) => DATA_KEYS.includes(k) && theirs[k] !== null && theirs[k] !== stored[k] && stored[k] === known[k],
+  );
+}
+/* the data as stored (each data key's text), as a document merge() understands. Throws when it can't be read */
+/**
+ * @param {Record<string, string | null>} raw
+ * @returns {import('./merge.js').Doc}
+ */
+function storedDoc(raw) {
+  const get = (k, d) => JSON.parse(raw[k] || 'null') || d;
+  const routines = get('rf2_routines', []),
+    meta = get('rf2_meta', {});
+  return {
+    app: 'repflow',
+    v: 1,
+    routines,
+    deleted: meta.deleted || {},
+    order: { ids: routines.map((r) => r.id), ts: meta.orderTs || 0 },
+    history: get('rf2_hist', []),
+    hdel: get('rf2_hdel', {}),
+    ...(meta.parts ? { parts: meta.parts } : {}),
+  };
+}
+
 /* the keys this app owns among a storage area's keys: rf2_* and the old v1 rf_* (storage.js copies those back in when
    rf2_routines is missing, so clearing only rf2_* would bring v1 routines back). Other sites' keys on the same origin stay */
 const appKeys = (keys) => keys.filter((k) => typeof k === 'string' && (k.startsWith('rf2_') || k.startsWith('rf_')));
@@ -91,4 +127,16 @@ function runWhere(v, me) {
   return `on ${runDevice(v, me)}`;
 }
 
-export { DATA_KEYS, WIPE_KEY, appKeys, isCopy, latest, playsHere, restoreAs, runWhere, storageChange };
+export {
+  DATA_KEYS,
+  WIPE_KEY,
+  appKeys,
+  isCopy,
+  latest,
+  lostKeys,
+  playsHere,
+  restoreAs,
+  runWhere,
+  storageChange,
+  storedDoc,
+};

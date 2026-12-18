@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { WIPE_KEY, appKeys, isCopy, latest, playsHere, restoreAs, runWhere, storageChange } from '../core/windows.js';
+import { merge } from '../core/merge.js';
+import {
+  WIPE_KEY,
+  appKeys,
+  isCopy,
+  latest,
+  lostKeys,
+  playsHere,
+  restoreAs,
+  runWhere,
+  storageChange,
+  storedDoc,
+} from '../core/windows.js';
 
 describe('storageChange: what another window changed', () => {
   it('a wipe, or all storage cleared, means start over', () => {
@@ -14,6 +26,56 @@ describe('storageChange: what another window changed', () => {
     '%s is nothing this window keeps',
     (k) => expect(storageChange(k)).toBeNull(),
   );
+});
+
+/* issue 309: another window deletes a routine, and this window saves its old copy over it before the delete reaches it */
+describe("lostKeys and storedDoc: another window's write that this window saved over", () => {
+  const short = { id: 'short', name: 'Short', blocks: [] };
+  const mine = { rf2_routines: JSON.stringify([short]), rf2_meta: JSON.stringify({ deleted: {}, orderTs: 0 }) };
+  const deleted = {
+    rf2_routines: '[]',
+    rf2_meta: JSON.stringify({ deleted: { short: 2000 }, orderTs: 0 }),
+  };
+  it("a key whose event value was replaced by this window's own save is lost", () =>
+    expect(lostKeys(deleted, mine, mine)).toEqual(['rf2_routines', 'rf2_meta']));
+  it('nothing is lost when what is stored is their write', () => expect(lostKeys(deleted, deleted, mine)).toEqual([]));
+  it("a third window's later write isn't this window's, so it isn't lost either", () =>
+    expect(lostKeys(deleted, { rf2_routines: '[1]', rf2_meta: '{}' }, mine)).toEqual([]));
+  it('removed keys and keys that are not data are left out', () =>
+    expect(lostKeys({ rf2_routines: null, rf2_run: 'x' }, mine, mine)).toEqual([]));
+  it('their version, merged back in, keeps the delete', () => {
+    const m = merge(storedDoc(mine), storedDoc({ ...mine, ...deleted }));
+    expect(m.routines).toEqual([]);
+    expect(m.deleted).toEqual({ short: 2000 });
+  });
+  it('reads every part of the stored data', () =>
+    expect(
+      storedDoc({
+        rf2_routines: JSON.stringify([short]),
+        rf2_meta: JSON.stringify({ deleted: { x: 1 }, orderTs: 5, parts: { ts: 3, off: true } }),
+        rf2_hist: JSON.stringify([{ id: 'h1', ts: 1 }]),
+        rf2_hdel: JSON.stringify({ h2: 4 }),
+      }),
+    ).toEqual({
+      app: 'repflow',
+      v: 1,
+      routines: [short],
+      deleted: { x: 1 },
+      order: { ids: ['short'], ts: 5 },
+      history: [{ id: 'h1', ts: 1 }],
+      hdel: { h2: 4 },
+      parts: { ts: 3, off: true },
+    }));
+  it('nothing stored is an empty document', () =>
+    expect(storedDoc({})).toEqual({
+      app: 'repflow',
+      v: 1,
+      routines: [],
+      deleted: {},
+      order: { ids: [], ts: 0 },
+      history: [],
+      hdel: {},
+    }));
 });
 
 describe('appKeys: what Reset all removes', () => {
