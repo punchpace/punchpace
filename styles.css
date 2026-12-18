@@ -2518,6 +2518,10 @@ header {
 /* New routine (issue 303): each choice a row on the page, no box (Focus), the whole row one button (a list row, not a
    text button): Blank routine first, then the templates under their group's slash heading, 24px apart (sections), rows
    apart as items in a list */
+/* a row as wide as reads well: on a wide window its length stays near its name, not at the far edge */
+#tplList {
+  max-width: 32rem;
+}
 .tplg {
   display: flex;
   flex-direction: column;
