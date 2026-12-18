@@ -1,7 +1,8 @@
 /* Home screen (today), the Routines page, routing between views, parts of the day (Settings) and press and hold to
    reorder. */
 import { does } from './actions.js';
-import { isNewer } from '../core/routine.js';
+import { isNewer, norm, uid } from '../core/routine.js';
+import { TEMPLATES, fromTemplate } from '../core/templates.js';
 import {
   DN,
   PARTS,
@@ -20,8 +21,20 @@ import {
   weekCount,
 } from '../core/schedule.js';
 import { build } from '../core/steps.js';
-import { dayWords, dk, fmt, hhmm } from '../core/time.js';
-import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
+import { dayWords, dk, durWords, fmt, hhmm } from '../core/time.js';
+import {
+  autoT,
+  autosave,
+  cur,
+  editOn,
+  fillEditor,
+  leaveEditor,
+  openEditor,
+  readHead,
+  saveRoutine,
+  setCur,
+  vfAll,
+} from './editor.js';
 import { openHist, updHistBtn } from './history.js';
 import { layerOff, layerPop } from './outline.js';
 import { homeSide, openWeek, renderWeek } from './week.js';
@@ -73,11 +86,13 @@ function routeOf(v) {
         ? '#/settings'
         : v === 'routines'
           ? '#/routines'
-          : v === 'edit' && cur
-            ? cur._new
-              ? '#/new'
-              : '#/edit/' + cur.id
-            : '#/';
+          : v === 'tpl'
+            ? '#/templates'
+            : v === 'edit' && cur
+              ? cur._new
+                ? '#/new'
+                : '#/edit/' + cur.id
+              : '#/';
 }
 function show(v) {
   const from = (document.querySelector('.view.on') || {}).id;
@@ -138,6 +153,7 @@ function route() {
     else if (h === '#/week') openWeek();
     else if (h === '#/settings') openSettings();
     else if (h === '#/routines') view === 'edit' && cur ? saveRoutine(false) : openRoutines();
+    else if (h === '#/templates') openTemplates();
     else if ((m = h.match(/^#\/edit\/(.+)$/)) && R.find((r) => r.id === m[1])) {
       if (view !== 'edit' || !cur || cur.id !== m[1]) {
         if (d && d.id === m[1]) {
@@ -366,10 +382,10 @@ function renderList() {
   const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some(planned) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · add one from All routines</span></span></div>`;
   const all = `<button class="allr" ${does('click:openRoutines')}>All routines${svgi('right', 16)}</button>`;
   document.getElementById('list').innerHTML = !act.length
-    ? `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>` +
-      (arc.length
-        ? all
-        : `<button class="addrow" ${does('click:newRoutine')}>${svgi('plus', 20, 2.5)}New routine</button>`)
+    ? arc.length
+      ? `<p class="muted">All routines are archived.</p>` + all
+      : // a new install (issue 303): make one, or start from a template
+        `<p class="muted m-0">No routines yet.</p><div class="row mt-3"><button class="primary" ${does('click:openTemplates')}>New routine</button></div>`
     : (hx
         ? hero(hx) + (rest.length ? today(rest, 'Later today') : '')
         : rest.length
@@ -459,6 +475,64 @@ function renderRoutines() {
           )
           .join('')
       : '');
+}
+/* New routine (issue 303): every New opens this. A blank routine opens the editor; a template's row adds a copy you own
+   and goes back where you came from (Home or Routines). A new install has no routines, so this is where it starts */
+let TPLBACK = 'lib';
+function openTemplates(from) {
+  TPLBACK = from === 'routines' ? from : 'lib';
+  if (editOn() && cur) leaveEditor(); // the side bar's New routine while editing: the routine is kept first
+  /* each choice is one row, the whole row the button: a blank routine first, then the templates under their group's
+     heading. A row's first line is its name and about how long it takes, in minutes (a template's exact time means
+     little before you make it yours), the line under it what it is */
+  const card = (act, cls, lead, name, len, line) =>
+    `<button type="button" class="tplc ${cls}" ${act}><span class="tplh">${lead}<b>${esc(name)}</b>${len ? `<span class="muted">${len}</span>` : ''}</span><span class="muted tpld">${esc(line)}</span></button>`;
+  const groups = [...new Set(TEMPLATES.map((t) => t.group))];
+  document.getElementById('tplList').innerHTML =
+    card(
+      does('click:newRoutine', TPLBACK),
+      'tplnew',
+      svgi('plus', 20, 2.5),
+      'Blank routine',
+      '',
+      'Add your own steps',
+    ) +
+    // what the rest are: a template is a starting point, copied, not a routine you have
+    `<p class="muted tplintro">Or start from a template, then make it yours.</p>` +
+    groups
+      .map(
+        (g) =>
+          `<div class="sech">${esc(g)}</div><div class="tplg">${TEMPLATES.filter((t) => t.group === g)
+            .map((t) => {
+              const min = Math.max(1, Math.round(totOf(norm(fromTemplate(t, 'x'))) / 60));
+              return card(
+                does('click:addTemplate', t.key),
+                rc(t.r.color),
+                dotHtml(),
+                t.r.name,
+                `~${durWords(min * 60)}`,
+                t.desc,
+              );
+            })
+            .join('')}</div>`,
+      )
+      .join('');
+  show('tpl');
+}
+function closeTemplates() {
+  if (TPLBACK === 'routines') openRoutines();
+  else show('lib');
+}
+function addTemplate(key) {
+  const t = TEMPLATES.find((x) => x.key === key);
+  if (!t) return;
+  const r = fromTemplate(t, uid());
+  R.push(r);
+  // on Home straight away, to try it: a template without days, or not planned today, is added to today
+  if (!todayOf().on(r)) setDay(r, 'add', true);
+  persist();
+  closeTemplates();
+  toast(`Added ${t.r.name}`, true);
 }
 function openRoutines() {
   renderRoutines();
@@ -729,4 +803,7 @@ export {
   setArchived,
   initHistoryNav,
   initDrag,
+  openTemplates,
+  closeTemplates,
+  addTemplate,
 };

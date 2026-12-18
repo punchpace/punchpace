@@ -13,6 +13,8 @@ paths:
   It builds and serves `_site` on port 4173, then at phone size makes a routine, starts it, stops it and reloads offline, and fails on any console error (CSP violations included).
   `npm test` skips it.
 - A test waits on state (a class, a stored value, `history.state`), never a fixed time, and there are no retries.
+- Tests import `test` from `test/e2e/fixtures.js`: its page starts on a device with the 5 old presets, like an existing user's, so tests can play them.
+  A new install has no routines (#303): a test of the first run sets `test.use({ presets: false })`.
 - Test runs are silent on purpose, so they can run in the background.
   Chromium starts with `--mute-audio` (beeps), and the app speaks at volume 0 when `navigator.webdriver` is set (`QUIET` in `ui/sound.js`), because speech goes through the system's voice engine, which no browser mute reaches.
 - `devices.test.js` runs one workout on two devices (browser contexts) without Firebase, and in two windows of one browser (pages of one context, signed out, #79).

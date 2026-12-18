@@ -13,7 +13,8 @@ What makes a routine easy to follow with your eyes off the screen.
 | Move                          | Seconds per count |
 | ----------------------------- | ----------------- |
 | Slow strength: squats, raises | 1 to 2            |
-| Steady: lunges, sit-ups       | 1                 |
+| Steady: sit-ups, crunches     | 1                 |
+| One side per count: lunges    | 2                 |
 | Boxing combos                 | 0.3 to 0.6        |
 
 Set the routine's pace for most of its steps, and give a step its own only where it differs.

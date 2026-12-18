@@ -1,13 +1,15 @@
 /* Browser test: the built app loads without errors, a new routine can be made, started and stopped, and the app still
    opens offline. Catches what the core/ tests can't: a broken ui/ module, index.html, sw.js or security policy. */
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 // New routine is on the Routines page (#207): opened from Home's All routines, unless it is open already
 async function newRoutine(page) {
   if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
     await page.getByRole('button', { name: 'All routines' }).click();
   await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+  // New opens the choice of a blank routine or a template (issue 303)
+  await page.locator('#tpl').getByRole('button', { name: 'Blank routine' }).click();
 }
 
 // Every console error fails the test, CSP violations included (Chromium reports them as console errors). Checked after
@@ -74,6 +76,40 @@ test('make a routine, run it, open the app offline', async ({ page, context }) =
 /* In the background the page queues the coming beeps on the audio clock (bgOn in ui/sound.js). Firefox keeps the run
    loop going there, slowed down, and its beeps doubled the queued ones (#295). Here the page says it is hidden while its
    loop keeps running, as in Firefox: every beep must come from the queue, once, and coming back repeats none */
+// A new install (issue 303): no routines, Home offers New routine, which opens a blank routine or the templates; a
+// template adds a copy that is on today straight away; the Routines page's New opens the same choice
+test.describe('the first run', () => {
+  test.use({ presets: false });
+  test('starts empty; a template adds a routine of your own, on today', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.locator('#list')).toContainText('No routines yet.');
+    await expect(page.locator('#list').getByRole('button', { name: 'New routine' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')))).toEqual([]);
+
+    await page.locator('#list').getByRole('button', { name: 'New routine' }).click();
+    await expect(page.locator('#tpl')).toHaveClass(/\bon\b/);
+    await expect(page).toHaveURL(/#\/templates$/);
+    await expect(page.locator('#tplList .tplg .tplc')).toHaveCount(8);
+    await page.locator('#tplList').getByRole('button', { name: 'Kettlebell basics' }).click();
+    await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
+    await expect(page.locator('#toast')).toHaveText('Added Kettlebell basics');
+    await expect(page.getByRole('button', { name: 'Start Kettlebell basics' }).first()).toBeVisible();
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')));
+    expect(stored.map((r) => r.name)).toEqual(['Kettlebell basics']);
+    expect(stored[0].id).not.toMatch(/^p-/);
+
+    // with routines, New on the Routines page opens the same choice and goes back to it; the same template again is a
+    // second routine of its own
+    await page.getByRole('button', { name: 'All routines' }).click();
+    await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+    await page.locator('#tplList').getByRole('button', { name: 'Kettlebell basics' }).click();
+    await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+    await expect(page.locator('#rlist .rcard', { hasText: 'Kettlebell basics' })).toHaveCount(2);
+    const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')).map((r) => r.id));
+    expect(new Set(ids).size).toBe(2);
+  });
+});
+
 test('a workout in a background tab beeps once per count, also where the run loop keeps going', async ({ page }) => {
   const demo = JSON.parse(readFileSync(new URL('../../docs/screenshots/demo.json', import.meta.url), 'utf8'));
   await page.addInitScript((routines) => {

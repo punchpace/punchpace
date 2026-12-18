@@ -2,7 +2,6 @@
 import { does } from './actions.js';
 import { runLive, unbox } from '../core/engine.js';
 import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
-import { PRESETS } from '../core/routine.js';
 import { WIPE_KEY, appKeys, latest, runWhere, storageChange, storedDoc } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
 import { esc, rc, svgi, toast } from './html.js';
@@ -520,15 +519,15 @@ function lastAcct() {
 function saveAcct() {
   if (CU) store(localStorage, 'rf2_uid', JSON.stringify({ uid: CU.uid, email: CU.email || CU.name || '' }));
 }
-/* back to the 5 default routines (or none) and an empty history, on this device only (no sync: signed out or about to merge).
+/* back to no routines (a new install starts empty, issue 303) and an empty history, on this device only (no sync: signed out or about to merge).
    An unfinished workout goes too, so the next person can't resume it; the other windows start over (fromOtherWindow) */
-function clearLocal(none) {
+function clearLocal() {
   if (X && X.steps) {
     closeRun();
     show('lib');
   }
   localStorage.removeItem('rf2_run');
-  setR(none ? [] : PRESETS().map((r) => ({ ...r, upd: 0 })));
+  setR([]);
   setMETA({ deleted: {}, orderTs: 0 });
   setH([]);
   setHDEL({});
@@ -581,34 +580,23 @@ function signOutAnd(wipe) {
 /* Reset all (#74): this device starts over like a fresh install. Every key the app owns goes (core/windows.js appKeys):
    routines, history, settings, what the voice learned, the device code and the last account. Signed in, it signs out
    first, so nothing is deleted from the account (that's Delete account). Other windows start over (fromOtherWindow) */
+/* Reset all (issue 303): only while signed out, so it never has to sign out first. Signed in, Sign out and clear does
+   that for the routines and history, and Reset all shows again once signed out (resetShow) */
+const signedIn = () => !!CU || !!localStorage.getItem('rf2_acct');
+function resetShow() {
+  const g = document.getElementById('resetGrp');
+  if (g) g.hidden = signedIn();
+}
 function resetDevice() {
-  const signedIn = !!CU || !!localStorage.getItem('rf2_acct');
+  if (signedIn()) return;
   ask({
     title: 'Reset this device?',
-    text:
-      '<p>Removes all routines, history and settings from this device and starts over with the 5 default routines. Export JSON first if you want a backup.</p>' +
-      (signedIn
-        ? '<p>You’ll be signed out first. Your account keeps its routines and history; to delete those, use Delete account.</p>'
-        : ''),
+    text: '<p>Removes all routines, history and settings from this device and starts over with no routines. Export JSON first if you want a backup.</p>',
     buttons: [
-      { label: 'Reset this device', cls: 'danger', run: () => (signedIn ? signOutThenWipe() : wipeDevice()) },
+      { label: 'Reset this device', cls: 'danger', run: wipeDevice },
       { label: 'Cancel', cls: 'ghost' },
     ],
   });
-}
-/* signed in: the account must be signed out before the device forgets it, or the next start would sign in again and
-   sync. Firebase's signOut waits for the saved sign-in to load, so it works right after opening Settings too */
-function signOutThenWipe() {
-  authMsg = '';
-  (CLOUD ? Promise.resolve(CLOUD) : cloud())
-    .then((m) => {
-      if (m) return leaveRun().then(() => m.signOut());
-      if (CS !== 'off') throw new Error('sign-in code not loaded');
-    })
-    .then(wipeDevice, () => {
-      toast('Couldn’t sign out, so nothing was reset. Check your connection and try again.');
-      refreshAcct();
-    });
 }
 function wipeDevice() {
   if (X && X.steps) closeRun();
@@ -728,7 +716,7 @@ function switchTo(only) {
   SWITCH = null;
   PEND = undefined;
   PENDRUN = undefined;
-  if (only) clearLocal(!p.empty); // the account's own data only (defaults if it has none)
+  if (only) clearLocal(); // the account's own data only
   resetSYN(CU.uid);
   onRemote(p.raw, true, p.legacy, p.empty);
   NEWACCT = false;
@@ -765,6 +753,7 @@ function refreshAcct() {
   if (!document.getElementById('set').classList.contains('on')) return;
   document.getElementById('syncCard').innerHTML = syncCard();
   setSync(syncState);
+  resetShow();
 }
 function syncCard() {
   const h = `<h4 class="ssub">Account &amp; sync</h4>`,
@@ -1005,6 +994,7 @@ export {
   linkProv,
   signOutNow,
   resetDevice,
+  resetShow,
   removeProv,
   deleteAcct,
   askSwitch,

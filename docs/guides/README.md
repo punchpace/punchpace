@@ -40,8 +40,8 @@ flowchart TD
 | You want                                 | Use                                                                   |
 | ---------------------------------------- | --------------------------------------------------------------------- |
 | A short breather after one step          | That step's **Rest after** (under More settings)                      |
-| A break that is part of the plan: _Walk_ | A [Rest](rest.md) step                                                |
-| A break after every round                | **Rest between rounds**, on the timeline                              |
+| A break that is part of the plan: _Walk_ | A [Rest](rest.md) step (in every round, the last one too)             |
+| A break between rounds, none at the end  | **Rest between rounds**, on the timeline                              |
 | To start the next part yourself          | Rest between rounds → **Wait for a tap** or **Tap before every step** |
 | A pause between the reps of one step     | **Breather between reps**, in a [Reps](reps.md) step                  |
 
@@ -58,7 +58,8 @@ flowchart TD
 ## Try an example
 
 Each guide has an example routine.
-To add one to the app:
+Shadow boxing, Desk break and Morning stretch are also templates in the app: **New routine** offers a blank routine or one of the templates.
+To add any example to the app:
 
 1. Open the example's file on GitHub and choose **Download raw file**.
 2. In PunchPace: **Settings → Data → Backup → Import JSON**, then pick the file.

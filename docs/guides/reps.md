@@ -30,7 +30,9 @@ Ten squats of 3 counts at 1 second each take 30 seconds.
 
 - Count words say what to do at each moment, which helps more than numbers: _Down, Up_ rather than _1, 2_.
 - Make one count about one movement: down is a count, up is a count.
-- For a side-to-side move, use the words: _Left leg, Right leg_ with 2 counts per rep.
+- For a move that alternates sides, such as lunges, use the words: _Left leg, Right leg_ with 2 counts per rep.
+  One count is then a whole move on one side, so give it more time: about 2 seconds per count.
+- For a move done on one side at a time, such as single-arm rows, make two steps, one per side, instead of alternating.
 
 ## Example
 

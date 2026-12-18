@@ -77,7 +77,7 @@
         </button>
       </div>
       <div class="navf">
-        <button data-on="click:newRoutine" data-args='["routines"]' title="New routine">
+        <button data-on="click:openTemplates" data-args='["routines"]' title="New routine">
           <i data-ic="plus"></i><span class="navt">New routine</span>
         </button>
         <p id="sideSync" class="muted" hidden></p>
@@ -182,7 +182,7 @@
             </button>
             <button
               class="ghost ib edge-end"
-              data-on="click:newRoutine"
+              data-on="click:openTemplates"
               data-args='["routines"]'
               aria-label="New routine"
             >
@@ -205,6 +205,17 @@
         </div>
         <div id="rlist"></div>
         <div id="arch" class="mt-6"></div>
+      </section>
+
+      <!-- NEW ROUTINE (#303): a blank one, or a copy of a template (ui/views.js openTemplates) -->
+      <section id="tpl" class="view">
+        <header class="vhead">
+          <button class="ghost ib edge-start navback" data-on="click:closeTemplates" title="Back">
+            <i data-ic="back"></i>Back
+          </button>
+          <h2>New routine</h2>
+        </header>
+        <div id="tplList"></div>
       </section>
 
       <!-- HISTORY -->
@@ -587,15 +598,11 @@
               /></label>
             </div>
           </div>
-          <div class="sgrp">
+          <!-- only while signed out (issue 303): signed in, Sign out and clear does this (ui/sync.js resetShow) -->
+          <div class="sgrp" id="resetGrp">
             <h4 class="ssub">Reset</h4>
-            <p class="muted">
-              <b class="text">Restore presets</b> resets the 5 default routines and keeps your own.
-              <b class="text">Reset all</b> clears this device: routines, history and settings. Your account, if you're
-              signed in, keeps its data.
-            </p>
+            <p class="muted"><b class="text">Reset all</b> clears this device: routines, history and settings.</p>
             <div class="row">
-              <button class="" data-on="click:restorePresets">Restore presets</button>
               <button class="danger" data-on="click:resetAll">Reset all</button>
             </div>
           </div>

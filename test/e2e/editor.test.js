@@ -3,7 +3,7 @@
    a step to round 1 only (4), the routine's settings (5), move a step up and remove one (6). A step's sheet keeps its
    basics in view and the rest under More settings, and its lists can be typed as plain text. A routine saved by the old
    editor opens with its rows and stays as it was, and the screen works with only the keyboard. */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 // opens a routine in the editor from the Routines page, where every routine is (#207)
 async function openRoutine(page, name) {
@@ -30,6 +30,8 @@ async function newRoutine(page) {
   if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
     await page.getByRole('button', { name: 'All routines' }).click();
   await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+  // New opens the choice of a blank routine or a template (issue 303)
+  await page.locator('#tpl').getByRole('button', { name: 'Blank routine' }).click();
 }
 
 const edit = (page) => page.locator('#edit');

@@ -345,13 +345,14 @@ async function signOutMidWorkout(page, how) {
     .getByRole('button', { name: /^Settings\b/ })
     .first()
     .click();
-  if (how === 'reset') {
-    await page.getByRole('button', { name: 'Reset all' }).click();
-    await page.getByRole('button', { name: 'Reset this device' }).click();
-  } else {
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-    await page.locator('#ask').getByRole('button', { name: 'Sign out', exact: true }).click();
-  }
+  // signed in, Settings has no Reset all (issue 303): Sign out and clear does that
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset all' })).toBeHidden();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page
+    .locator('#ask')
+    .getByRole('button', { name: how === 'clear' ? 'Sign out and clear' : 'Sign out', exact: true })
+    .click();
 }
 
 test('signing out on the controller stops the workout on the other devices; it keeps running there', async ({
@@ -365,6 +366,7 @@ test('signing out on the controller stops the workout on the other devices; it k
   await expect(live(phone)).toContainText('Sound on Windows PC');
 
   await signOutMidWorkout(pc);
+  await expect(pc.getByRole('button', { name: 'Reset all' })).toBeVisible(); // signed out: back in Settings
   await expect(phone.locator('#run')).not.toHaveClass(/\bon\b/);
   await expect(phone.locator('#toast')).toContainText('Workout stopped on Windows PC');
   expect(shared.end).toBe('stop');
@@ -377,13 +379,13 @@ test('signing out on the controller stops the workout on the other devices; it k
   expect(await logged(phone)).toEqual([]);
 });
 
-test('Reset all on the controller stops the workout on the other devices', async ({ browser, baseURL }) => {
+test('Sign out and clear on the controller stops the workout on the other devices', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome');
   const phone = await device(browser, baseURL, 'Pixel 7');
   await pc.locator('#list button.go').first().click();
   await phone.getByRole('button', { name: 'Open' }).click();
 
-  await signOutMidWorkout(pc, 'reset');
+  await signOutMidWorkout(pc, 'clear');
   await expect(phone.locator('#run')).not.toHaveClass(/\bon\b/);
   await expect(phone.locator('#toast')).toContainText('Workout stopped on Windows PC');
   expect(shared.end).toBe('stop');
