@@ -469,10 +469,13 @@ function renderRoutines() {
 let TPLBACK = 'lib';
 function openTemplates(from) {
   TPLBACK = from === 'set' || from === 'routines' ? from : 'lib';
-  document.getElementById('tplList').innerHTML = `<div class="grp">${TEMPLATES.map(
-    (t) =>
-      `<button type="button" class="rcard tpl ${rc(t.r.color)}" ${does('click:addTemplate', t.key)}>${dotHtml()}<span class="info"><b><span class="sr">Add </span>${esc(t.r.name)}</b><span class="muted">${esc(t.desc)} · ~${fmt(totOf(norm(fromTemplate(t, 'x'))))}</span></span>${svgi('plus', 20)}</button>`,
-  ).join('')}</div>`;
+  /* the Routines page's rows (issue 207): the name, then how long it takes, then + where a routine has its today toggle. The
+     row's name and details are the one control (Add …, its line as the description); the + does the same for a tap or
+     a mouse, so it is left out of the tab order and what a screen reader reads */
+  document.getElementById('tplList').innerHTML = `<div class="grp">${TEMPLATES.map((t) => {
+    const add = does('click:addTemplate', t.key);
+    return `<div class="card rcard rrow ${rc(t.r.color)}">${dotHtml()}<button type="button" class="info tap" ${add} aria-description="${esc(t.desc)}"><b><span class="sr">Add </span>${esc(t.r.name)}</b><span class="muted">~${fmt(totOf(norm(fromTemplate(t, 'x'))))}</span></button><button type="button" class="ghost tg" ${add} tabindex="-1" aria-hidden="true" title="Add">${svgi('plus', 20)}</button></div>`;
+  }).join('')}</div>`;
   show('tpl');
 }
 function closeTemplates() {

@@ -845,7 +845,7 @@ const settingsGaps = (page) =>
 const buttonProblems = (page, scope) =>
   page.evaluate((scope) => {
     const NOT = [
-      '.tap, .info, .olrow, .wrow, .addrow, .tpl, .lrm, .pvp, .seqt, .allr', // list rows, a list's own actions, a link
+      '.tap, .info, .olrow, .wrow, .addrow, .lrm, .pvp, .seqt, .allr', // list rows, a list's own actions, a link
       '.seg button, .days button, .swatches button', // choices
       '.ds, .nstep > button, .shmv, .wstep', // − / +, ‹ ›
       '#run .ctrl button, .volmute, .volbtn, .navl button, .tlq', // run screen, side bar, the timeline heading's details

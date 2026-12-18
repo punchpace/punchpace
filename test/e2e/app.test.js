@@ -87,7 +87,7 @@ test.describe('the first run', () => {
     await page.getByRole('button', { name: 'Start from a template' }).click();
     await expect(page.locator('#tpl')).toHaveClass(/\bon\b/);
     await expect(page).toHaveURL(/#\/templates$/);
-    await expect(page.locator('#tplList button')).toHaveCount(8);
+    await expect(page.locator('#tplList .rcard')).toHaveCount(8);
     await page.getByRole('button', { name: 'Add Kettlebell basics' }).click();
     await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
     await expect(page.locator('#toast')).toHaveText('Added Kettlebell basics');
