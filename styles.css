@@ -2527,6 +2527,12 @@ header {
   flex-direction: column;
   gap: var(--space-3);
 }
+.tplintro {
+  margin: var(--space-6) 0 0;
+}
+#tplList > .tplintro + .sech {
+  margin-top: var(--space-5);
+}
 #tplList > .sech {
   margin: var(--space-6) 0 var(--space-2);
 }

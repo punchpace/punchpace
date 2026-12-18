@@ -497,6 +497,8 @@ function openTemplates(from) {
       '',
       'Add your own steps',
     ) +
+    // what the rest are: a template is a starting point, copied, not a routine you have
+    `<p class="muted tplintro">Or start from a template, then make it yours.</p>` +
     groups
       .map(
         (g) =>
