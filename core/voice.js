@@ -178,6 +178,13 @@ function sayDurIn(d, lang) {
     x = d % 60;
   return m ? `${m} ${phraseIn(lang, m === 1 ? 'min1' : 'min')}${x ? ' ' + x : ''}` : `${x} ${phraseIn(lang, 'sec')}`;
 }
+/* the voice test (Settings, a routine's sound settings): only words a workout says in that language, so a voice is heard
+   as it will sound; a language without built-in words gets a count-in, which every voice says in its own language */
+/** @param {string} lang the voice language, e.g. 'nl-NL' @returns {string} */
+function testPhrase(lang) {
+  const own = VPH[lnorm(lang).split('-')[0]];
+  return own ? `${own['Get ready']}. 3, 2, 1. ${own.ten}. ${own.Rest}.` : '3, 2, 1.';
+}
 const waitText = (s, lang) =>
   s.seq
     ? (s.label ? s.label + '. ' : '') + phraseIn(lang, 'tapgo')
@@ -216,6 +223,7 @@ export {
   lnorm,
   phraseIn,
   sayDurIn,
+  testPhrase,
   waitText,
   planCounts,
 };
