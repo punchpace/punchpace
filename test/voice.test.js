@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fitVoice, learnVoice, phraseBody, planCounts, rateToFit, vSlow, voiceSecOf } from '../core/voice.js';
+import {
+  fitVoice,
+  learnVoice,
+  phraseBody,
+  planCounts,
+  rateToFit,
+  testPhrase,
+  vSlow,
+  voiceSecOf,
+} from '../core/voice.js';
 
 describe('rateToFit: a voice speed that fits the time a call has', () => {
   // the voice needs about 0.15 s to start, and 0.05 s is kept spare
@@ -89,6 +98,20 @@ describe('learnVoice / fitVoice: learning how long a voice takes', () => {
   it('voiceSecOf: start-up time plus the phrase at this speed', () => {
     expect(voiceSecOf('', 1, () => 1)).toBe(0);
     expect(voiceSecOf('Next round', 2, () => 1)).toBeCloseTo(0.15 + 0.5, 6);
+  });
+});
+
+describe('testPhrase: the voice test, in words a workout says in that language', () => {
+  it('uses the built-in words of the voice language, no English loanwords', () => {
+    expect(testPhrase('en-GB')).toBe('Get ready. 3, 2, 1. Ten seconds. Rest.');
+    expect(testPhrase('nl-NL')).toBe('Maak je klaar. 3, 2, 1. Nog tien seconden. Rust.');
+    expect(testPhrase('es_ES')).toBe('Prepárate. 3, 2, 1. Diez segundos. Descanso.');
+    expect(testPhrase('nl-NL')).not.toMatch(/Jab|cross|Ready/i);
+  });
+
+  it('a language without built-in words gets only numbers, which its voice says itself', () => {
+    expect(testPhrase('pt-BR')).toBe('3, 2, 1.');
+    expect(testPhrase('ja')).not.toMatch(/[a-z]/i);
   });
 });
 

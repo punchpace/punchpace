@@ -13,6 +13,7 @@ import {
   planCounts,
   rateToFit,
   sayDurIn,
+  testPhrase,
   voiceSecOf,
   waitText,
 } from '../core/voice.js';
@@ -522,21 +523,7 @@ function sayDur(d) {
   return sayDurIn(d, voiceLang());
 }
 function testVoice(k) {
-  withSnd(k === 'R' ? cur : null, () => {
-    const L = SV().lang,
-      nl = L.startsWith('nl'),
-      es = L.startsWith('es');
-    say(
-      nl
-        ? 'Klaar? Jab, cross, hoek. Rust.'
-        : es
-          ? '¿Listo? Jab, cross, gancho. Descanso.'
-          : 'Ready? Jab, cross, hook. Rest.',
-      true,
-      false,
-      { force: true },
-    );
-  });
+  withSnd(k === 'R' ? cur : null, () => say(testPhrase(voiceLang()), true, false, { force: true }));
 } // k 'R': this routine's own
 function buzz(p) {
   if (S.vibrate && navigator.vibrate && !silentHere()) navigator.vibrate(p);
@@ -559,7 +546,7 @@ function testAudio() {
     200,
   );
   setTimeout(
-    st(() => say(S.lang.startsWith('nl') ? 'Klaar? Gaan!' : 'Ready? Go!')),
+    st(() => say(testPhrase(voiceLang()))),
     400,
   );
 } // Settings, also during a workout
