@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayAdd, dayWords, dk, durStepSize, durWords, fmt, fmtDur, parseDur, weekStart } from '../core/time.js';
+import { dayAdd, dayWords, dk, durStepSize, durWords, fmt, fmtDur, mmss, parseDur, weekStart } from '../core/time.js';
 
 describe('parseDur: durations as people type them', () => {
   it.each([
@@ -44,13 +44,24 @@ describe('parseDur: durations as people type them', () => {
 });
 
 describe('showing durations', () => {
-  it('fmt: the timer face (m:ss, seconds alone under a minute, rounded up)', () => {
+  it('fmt: the timer face (seconds alone under a minute, m:ss, h:mm:ss from an hour, rounded up)', () => {
     expect(fmt(0)).toBe('0');
     expect(fmt(9.2)).toBe('10');
     expect(fmt(59)).toBe('59');
     expect(fmt(60)).toBe('1:00');
     expect(fmt(605)).toBe('10:05');
     expect(fmt(-3)).toBe('0');
+    expect(fmt(3599)).toBe('59:59');
+    expect(fmt(3600)).toBe('1:00:00');
+    expect(fmt(6905)).toBe('1:55:05');
+    expect(fmt(36000)).toBe('10:00:00');
+  });
+
+  it('mmss: m:ss, or h:mm:ss from an hour (editor, History)', () => {
+    expect(mmss(0)).toBe('0:00');
+    expect(mmss(65)).toBe('1:05');
+    expect(mmss(3599.6)).toBe('1:00:00');
+    expect(mmss(7205)).toBe('2:00:05');
   });
 
   it('fmtDur: m:ss, or h:mm:ss from an hour', () => {
