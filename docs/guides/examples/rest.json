@@ -2,7 +2,7 @@
   "routines": [
     {
       "id": "guide-rest",
-      "cv": 3,
+      "cv": 4,
       "name": "Run and walk",
       "icon": "trending",
       "color": "green",

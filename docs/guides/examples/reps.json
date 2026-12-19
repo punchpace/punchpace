@@ -2,7 +2,7 @@
   "routines": [
     {
       "id": "guide-reps",
-      "cv": 3,
+      "cv": 4,
       "name": "Strength basics",
       "icon": "dumbbell",
       "color": "orange",
@@ -41,7 +41,8 @@
           "name": "Push-ups",
           "reps": 10,
           "counts": 2,
-          "mode": "tap"
+          "mode": "tap",
+          "est": 40
         }
       ]
     }

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { itemsOf } from '../../core/merge.js';
-import { PRESETS } from '../../core/routine.js';
+import { CV, PRESETS } from '../../core/routine.js';
 
 // A demo- project never touches the real database
 const NS = 'demo-punchpace';
@@ -161,6 +161,21 @@ describe('signed in', () => {
     });
     expect(Object.keys(all).length).toBeGreaterThan(8);
     expect(await call('PATCH', 'users/alice', 'alice', all)).toBe(200);
+  });
+
+  it('can store a routine with time estimates for its taps (cv 4, issue 249): they travel inside the routine', async () => {
+    const [p] = PRESETS();
+    const r = {
+      ...p,
+      id: 'est1',
+      cv: CV,
+      hold: 'blocks',
+      holdEst: 20,
+      blocks: [{ id: 'b', type: 'reps', name: 'Push-ups', reps: 10, counts: 2, mode: 'tap', est: 60 }],
+    };
+    const [[k, v]] = Object.entries(itemsOf({ routines: [r] })).filter(([k]) => k.startsWith('r/'));
+    expect(await write(`users/alice/v2/routines/${k.slice(2)}`, 'alice', { ...v, m: 70 })).toBe(200);
+    expect(JSON.parse((await stored('users/alice/v2/routines/est1')).d)).toMatchObject({ cv: 4, holdEst: 20 });
   });
 
   it('can write a run that is paused, stopped or done, as runDoc in ui/runner.js writes it', async () => {

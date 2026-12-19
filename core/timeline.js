@@ -2,23 +2,23 @@
    from the blocks rather than from build() (core/steps.js), because the editor needs to know which block each part
    belongs to, and a sequence is one part here, not one per line. Follows the same rules as build(), and the tests check
    that both add up to the same time. */
-import { bDur, holdMode, inRound, seqSteps } from './routine.js';
+import { bDur, hasEstimate, holdLen, holdMode, inRound, seqSteps } from './routine.js';
 
 /** @typedef {import('./routine.js').Routine} Routine */
 /** @typedef {import('./routine.js').Block} Block */
 /**
  * One part of the timeline. kind: prep (get ready), work (a step), rest (a Rest block, or a step's Rest after: then
  * after is that step's id), round (rest between rounds), wait (waits for a tap: Continue in the routine's settings).
- * dur: s, or null when it has no fixed length (a wait, reps counted by tapping). est: dur includes an estimate (a line
- * of a sequence that waits for a tap, issue 248).
+ * dur: s. est: dur is or includes an estimate of a step that waits for a tap (a wait, reps counted by tapping, a line
+ * of a sequence: issues 248, 249).
  * @typedef {object} Part
  * @property {'prep' | 'work' | 'rest' | 'round' | 'wait'} kind
  * @property {number} round 1-based
  * @property {string} label
  * @property {string} [bid] the block it shows (work, and a Rest block)
  * @property {string} [after] a Rest after: the block it follows
- * @property {number} start s from the start, counting only parts with a fixed length
- * @property {number | null} dur
+ * @property {number} start s from the start
+ * @property {number} dur
  * @property {boolean} [est]
  */
 
@@ -35,7 +35,8 @@ function timeline(r) {
     t += p.dur || 0;
   };
   const hm = holdMode(r),
-    n = Math.max(1, r.rounds | 0);
+    n = Math.max(1, r.rounds | 0),
+    wait = { dur: holdLen(r), est: true }; // a Continue wait: at its estimate (issue 249)
   if (r.prep > 0) P({ kind: 'prep', round: 1, label: 'Get ready', dur: r.prep });
   let held = 0; // the round of the last work part, for Continue: every block
   for (let k = 1; k <= n; k++) {
@@ -44,21 +45,26 @@ function timeline(r) {
     bl.forEach((b, bi) => {
       if (b.type === 'rest') P({ kind: 'rest', round: k, label: b.name || 'Rest', bid: b.id, dur: +b.work || 0 });
       else {
-        const L = b.type === 'seq' ? seqSteps(b) : null;
         // Continue: every block waits for a tap before each work step but the first; a sequence that starts with its
         // own tap needs only that one (build() drops a wait that comes right before another).
         if (hm === 'blocks' && held && !startsWithTap(b))
-          P({ kind: 'wait', round: k, label: k !== held ? 'Next round' : 'Next block', dur: null });
+          P({ kind: 'wait', round: k, label: k !== held ? 'Next round' : 'Next block', ...wait });
         held = k;
-        const est = !!L && L.some((x) => x.tap);
-        P({ kind: 'work', round: k, label: b.name, bid: b.id, dur: bDur(b, r), ...(est ? { est } : {}) });
+        P({
+          kind: 'work',
+          round: k,
+          label: b.name,
+          bid: b.id,
+          dur: bDur(b, r),
+          ...(hasEstimate(b) ? { est: true } : {}),
+        });
       }
       if (b.restAfter > 0 && b.type !== 'rest' && !(last && bi === bl.length - 1))
         P({ kind: 'rest', round: k, label: 'Rest', after: b.id, dur: b.restAfter });
     });
     if (!last && r.rest > 0) P({ kind: 'round', round: k, label: 'Rest between rounds', dur: r.rest });
     if (!last && hm === 'rounds' && !startsWithTap(r.blocks.filter((b) => inRound(b, false, k + 1 === n))[0]))
-      P({ kind: 'wait', round: k + 1, label: 'Next round', dur: null });
+      P({ kind: 'wait', round: k + 1, label: 'Next round', ...wait });
   }
   return out;
 }

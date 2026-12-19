@@ -11,6 +11,7 @@ import {
   mig,
   newBlock,
   norm,
+  repsLen,
   seqSteps,
   uid,
 } from '../core/routine.js';
@@ -105,7 +106,8 @@ function durStep(btn) {
   const el = btn.parentNode.querySelector('input');
   const min = +el.dataset.min || 0;
   let s = parseDur(el.value);
-  if (s === null || isNaN(s)) s = +el.dataset.v || 0;
+  // an empty estimate field (issue 249) steps from what it counts as, which it shows greyed
+  if (s === null || isNaN(s)) s = +el.dataset.v || parseDur(el.placeholder) || 0;
   const d = +btn.dataset.d;
   let n;
   if (d > 0) {
@@ -442,6 +444,9 @@ function setB(id, k, v) {
     const el = document.getElementById('cc_' + id);
     if (el) el.innerHTML = cueInfo(b);
   }
+  // reps counted by tapping: an empty estimate shows how long they take guided, which changes with these (issue 249)
+  const est = ['reps', 'counts', 'tempo', 'repPause'].includes(k) && document.getElementById(id + '-est');
+  if (est) est.placeholder = mmss(repsLen(b, cur));
   if (k === 'mode') renderBlocks();
   else if (k !== 'name') pvUpd(id);
   summary();

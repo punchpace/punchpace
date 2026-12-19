@@ -3,7 +3,7 @@
    ui/editor.js reads (readHead): the routine settings are in Routine settings, the rest in a hidden holder (#edFields),
    and a step opens in a sheet, or in the panel beside the outline on a wide screen. */
 import { does } from './actions.js';
-import { bDur, hasEstimate } from '../core/routine.js';
+import { bDur, hasEstimate, TAP_EST } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
 import {
@@ -182,7 +182,7 @@ function renderTimeline() {
   PARTS = timeline(cur);
   if (SEL >= PARTS.length) SEL = -1;
   const t = tlTotal(PARTS);
-  e2Tot.textContent = `≈ ${mmss(t.time)}${t.taps ? ` + ${t.taps} tap${t.taps > 1 ? 's' : ''}` : ''}`;
+  e2Tot.textContent = `≈ ${mmss(t.time)}`; // every step that waits for a tap counts at its estimate (issue 249)
   const steps = cur.blocks.filter((b) => b.type !== 'rest').length;
   e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
   const min = TL_MIN * parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -463,6 +463,11 @@ function openPart(p) {
   openSheet(kind, id, (!wide() && row) || e2Tl);
 }
 
+// an empty estimate field says it's optional again
+function optional(el) {
+  const h = el.closest('.durw').parentNode.querySelector('.dh');
+  if (!el.value.trim() && h) h.textContent = '· optional';
+}
 /* the sheet: one step's fields, the rest after a step, get ready, or rest between rounds */
 function sheetHtml(s) {
   const head = (title) =>
@@ -508,7 +513,9 @@ function roundFields(label) {
         ([v, l]) =>
           `<button type="button" role="radio" id="e2hold-${v || 'go'}" aria-checked="${(cur.hold || '') === v}" class="${(cur.hold || '') === v ? 'on' : ''}" ${does('click:e2HoldSet', v)}>${l}</button>`,
       )
-      .join('')}</div></div>`
+      .join(
+        '',
+      )}</div></div>${cur.hold ? SH.estField('e2HoldEst', 'About how long each wait', cur.holdEst, TAP_EST, 'holdEst') : ''}`
   );
 }
 function openSheet(kind, x, opener) {
@@ -828,12 +835,25 @@ const SHEET_ACTS = {
         SH.seqEdit(blk(id), (L) => (L[i].est = s)),
       ),
     );
-    const h = el.closest('.durw').parentNode.querySelector('.dh');
-    if (!el.value.trim() && h) h.textContent = '· optional';
+    optional(el);
   },
   seqEstOut: (el) => {
     if (+el.dataset.v > 0) durOut(el);
     else el.value = '';
+  },
+  // Continue's estimate for each wait (issue 249): empty (or 0) gives none, so each wait counts as TAP_EST
+  holdEst: (el) => {
+    durIn(el, (s) => {
+      if (s > 0) cur.holdEst = s;
+      else delete cur.holdEst;
+      summary();
+    });
+    optional(el);
+  },
+  // reps counted by tapping: their estimate (issue 249); empty gives none, so they count as long as guided
+  repsEst: (el, e, id) => {
+    durIn(el, (s) => setB(id, 'est', s > 0 ? s : undefined));
+    optional(el);
   },
   seqMove: (el, e, id, i) => {
     setB(

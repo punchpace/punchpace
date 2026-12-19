@@ -33,10 +33,12 @@ describe('spans: the tile timeline drawn to scale', () => {
       all: 60,
     });
   });
-  it('a part without a fixed length gets a short piece: a twentieth of the routine, at least 10 s', () => {
+  it('a part that waits for a tap is drawn at its estimate (issue 249)', () => {
     const tap = { id: 'T', type: 'reps', name: 'T', reps: 5, counts: 1, mode: 'tap' };
-    expect(spans(timeline(routine([timed('A', 30), tap]))).spans[1].len).toBe(10);
-    expect(spans(timeline(routine([timed('A', 400), tap]))).spans[1].len).toBe(20);
+    expect(spans(timeline(routine([timed('A', 30), tap]))).spans[1].len).toBe(5); // as long as guided: 5 × 1 s
+    expect(spans(timeline(routine([timed('A', 30), { ...tap, est: 40 }]))).spans[1].len).toBe(40);
+    const held = timeline(routine([timed('A', 30), timed('B', 20)], { hold: 'blocks', holdEst: 15 }));
+    expect(spans(held).spans.map((x) => x.len)).toEqual([30, 15, 20]);
   });
 });
 
@@ -48,21 +50,24 @@ describe('partAt, clockAt, onDrawing: a moment of the preview', () => {
   ]);
   const P = timeline(r),
     { spans: S } = spans(P);
+  // A 0–30, T (reps counted by tapping, at its estimate: 5 × 1 s) 30–35, B 35–55
   it('finds the part and how far into it', () => {
     expect(partAt(S, 0)).toEqual({ i: 0, off: 0 });
-    expect(partAt(S, 35)).toEqual({ i: 1, off: 5 });
-    expect(partAt(S, 45)).toEqual({ i: 2, off: 5 });
+    expect(partAt(S, 32)).toEqual({ i: 1, off: 2 });
+    expect(partAt(S, 45)).toEqual({ i: 2, off: 10 });
     expect(partAt(S, 999)).toEqual({ i: 2, off: 20 });
     expect(partAt([], 3)).toEqual({ i: -1, off: 0 });
   });
-  it('the clock skips a part without a fixed length, as the run screen counts', () => {
-    expect(clockAt(P[1], 5)).toBe(30);
-    expect(clockAt(P[2], 5)).toBe(35);
+  it('the clock counts a part that waits for a tap at its estimate, as the routine length does', () => {
+    expect(clockAt(P[1], 2)).toBe(32);
+    expect(clockAt(P[1], 9)).toBe(35); // no further than its estimate
+    expect(clockAt(P[2], 5)).toBe(40);
   });
-  it('a moment of the clock on the drawing counts that part in', () => {
+  it('a moment of the clock on the drawing', () => {
     expect(onDrawing(P, S, 10)).toBe(10);
-    expect(onDrawing(P, S, 35)).toBe(45);
-    expect(onDrawing(P, S, 50)).toBe(60);
+    expect(onDrawing(P, S, 32)).toBe(32);
+    expect(onDrawing(P, S, 50)).toBe(50);
+    expect(onDrawing(P, S, 99)).toBe(55);
   });
 });
 
@@ -269,6 +274,7 @@ describe('showAt: what the preview shows', () => {
     const n = routine([{ ...b, cues: '' }]);
     expect(showAt(n, timeline(n), 0, 7.5).line).toBe('Rep 3 of 3 · 2');
     const tap = routine([{ ...b, mode: 'tap' }]);
+    // counted by tapping: no time left, as on the run screen (the clock still counts its estimate, issue 249)
     expect(showAt(tap, timeline(tap), 0, 2)).toMatchObject({ line: '3 reps · tap to count', left: null });
   });
   it('boxing: the combos one after another', () => {

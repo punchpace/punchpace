@@ -1,7 +1,7 @@
 /* The editor's preview and tile timeline (issue 151): where each part of the timeline sits on the drawing, the ruler's
    marks, and what the silent preview shows at a moment of the routine, as the run screen would: what kind of step, its
-   name, what it says right then and the time left. A part without a fixed length (a Continue wait, reps counted by
-   tapping) gets a short piece of its own, so it can be seen and picked; the clock skips it. Every part is drawn at least
+   name, what it says right then and the time left. A part that waits for a tap (a Continue wait, reps counted by
+   tapping) plays for its estimate (issue 249), as the routine's length counts it. Every part is drawn at least
    a minimum length (issue 240), so a short step can still be read and tapped: it keeps its real time, and the preview
    crosses it faster (`rate`) so it still plays at its real pace. Drawn to scale instead (issue 288), every second is the
    same width and a short part can be a thin strip. */
@@ -12,16 +12,12 @@ import { callTxt, moves } from './steps.js';
 /** @typedef {import('./timeline.js').Part} Part */
 /**
  * Where a part sits on the tile timeline (at, len: s of the drawing), and how long the preview plays it (run: its own
- * length, or the short piece for a part without one).
+ * length).
  * @typedef {{ at: number, len: number, run: number }} Span
  */
 
-// how long the preview plays each part: its own length, or a twentieth of the routine (at least 10 s) for one without
-function runs(parts) {
-  const fixed = parts.reduce((a, p) => a + (p.dur || 0), 0),
-    unit = Math.max(10, fixed / 20);
-  return parts.map((p) => (p.dur == null ? unit : p.dur));
-}
+// how long the preview plays each part: its own length (a part that waits for a tap: its estimate)
+const runs = (/** @type {Part[]} */ parts) => parts.map((p) => p.dur || 0);
 
 /**
  * Each part's place on the tile timeline: as long as it runs (`runs`), but never shorter than `min`. `all` is the
@@ -169,8 +165,7 @@ function partAt(sp, t) {
 }
 
 /**
- * The routine's clock at a part and an offset into it (s of its own time, `real`): the time with a fixed length so far, as the run screen counts it
- * (a part without a fixed length doesn't move it).
+ * The routine's clock at a part and an offset into it (s of its own time, `real`), as the run screen counts it.
  * @param {Part} p
  * @param {number} off
  */
@@ -179,8 +174,7 @@ function clockAt(p, off) {
 }
 
 /**
- * A moment of the clock (s of fixed time) on the drawing: the same place, with the pieces for parts without a fixed
- * length counted in.
+ * A moment of the clock (s) on the drawing: the same place, with each part's share of its drawn length.
  * @param {Part[]} parts
  * @param {Span[]} sp
  * @param {number} T
@@ -189,7 +183,7 @@ function onDrawing(parts, sp, T) {
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     // a part drawn longer than it runs: the moment at its share of the part
-    if (p.dur != null && T < p.start + p.dur) return sp[i].at + Math.max(0, T - p.start) * rate(sp[i]);
+    if (T < p.start + p.dur) return sp[i].at + Math.max(0, T - p.start) * rate(sp[i]);
   }
   const l = sp[sp.length - 1];
   return l ? l.at + l.len : 0;
@@ -200,7 +194,7 @@ const tickStep = (total) => [30, 60, 120, 300, 600].find((s) => total / s <= 10)
 
 /**
  * The ruler's marks under the tiles: every 30 s, 1, 2, 5 or 10 min, whichever keeps them about ten or fewer.
- * @param {number} total s of fixed time
+ * @param {number} total s
  * @returns {number[]} s, from 0, each before the end
  */
 function ticks(total) {
@@ -212,7 +206,7 @@ function ticks(total) {
 /**
  * The ruler's small marks between the labelled ones, as on a video editor's ruler: every 10 s between 30 s marks, 15 s
  * between 1 min marks, 30 s between 2 min marks, then a fifth of 5 and 10 min.
- * @param {number} total s of fixed time
+ * @param {number} total s
  * @returns {number[]} s, each before the end, none on a labelled mark
  */
 function minorTicks(total) {
@@ -226,7 +220,8 @@ function minorTicks(total) {
 /**
  * What the preview shows at a part, `off` s into it (its own time, `real`). kind: the run screen's label (Get ready, Work, Rest, Tap); name:
  * the step; line: what it says right then (the count, the combo, the move, the cue, or what comes next); left: whole s
- * left in the part, null when it has no fixed length.
+ * left in the part; null for one that waits for a tap (a Continue wait, reps counted by tapping), which the run screen
+ * doesn't count down either, and when there is no part.
  * @param {Routine} r
  * @param {Part[]} parts
  * @param {number} i the part
@@ -236,14 +231,15 @@ function minorTicks(total) {
 function showAt(r, parts, i, off) {
   const p = parts[i];
   if (!p) return { kind: '', name: '', line: '', left: null };
-  const left = p.dur == null ? null : Math.max(0, Math.ceil(p.dur - off - 1e-9));
+  const b = r.blocks.find((x) => x.id === p.bid);
+  const taps = p.kind === 'wait' || (p.kind === 'work' && !!b && b.type === 'reps' && b.mode === 'tap');
+  const left = taps ? null : Math.max(0, Math.ceil(p.dur - off - 1e-9));
   const next = parts.slice(i + 1).find((x) => x.kind === 'work');
   const then = next ? `Next: ${next.label}` : 'Then done';
   if (p.kind === 'prep') return { kind: 'Get ready', name: 'Get ready', line: then, left };
   if (p.kind === 'wait') return { kind: 'Tap', name: p.label, line: 'Waits for a tap', left };
   if (p.kind === 'round') return { kind: 'Rest', name: p.label, line: `Next: round ${p.round + 1}`, left };
   if (p.kind === 'rest') return { kind: 'Rest', name: p.label, line: then, left };
-  const b = r.blocks.find((x) => x.id === p.bid);
   return { kind: 'Work', name: p.label, line: b ? saying(r, b, off) : '', left };
 }
 

@@ -83,7 +83,7 @@ function tick(now) {
   draw();
 }
 
-// what the number says: seconds under a minute, as on the run screen; a part without a fixed length waits for a tap
+// what the number says: seconds under a minute, as on the run screen; Tap for a part that waits for a tap
 const big = (s) => (s == null ? 'Tap' : s >= 60 ? mmss(s) : String(s));
 // "Step 3 · Right knee": a step by its number among the steps (rests aren't numbered), anything else by its name
 function where(p) {

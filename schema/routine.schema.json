@@ -7,7 +7,7 @@
   "required": ["id", "name", "rounds", "rest", "prep", "blocks", "cv"],
   "additionalProperties": false,
   "properties": {
-    "cv": { "description": "Format version.", "const": 3 },
+    "cv": { "description": "Format version.", "const": 4 },
     "id": { "type": "string", "minLength": 1, "description": "Unique per account. Presets use p-<name>." },
     "name": { "type": "string", "minLength": 1 },
     "icon": {
@@ -48,6 +48,11 @@
     "hold": {
       "enum": ["rounds", "blocks"],
       "description": "Wait for a tap before each next round or each next block. Absent: start automatically."
+    },
+    "holdEst": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "About how long each wait for a tap (hold) takes, for the timeline and the routine's length; the workout still waits for the tap. Absent: 10 s. Since cv 4."
     },
     "days": {
       "type": "array",
@@ -116,6 +121,11 @@
         "counts": { "type": "number", "minimum": 0, "description": "Counts per rep." },
         "mode": { "enum": ["guided", "tap"], "description": "guided: the app counts · tap: tap for each rep." },
         "repPause": { "type": "number", "minimum": 0, "description": "Breather between reps." },
+        "est": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "reps counted by tapping (mode tap): about how long they take, for the timeline and the routine's length; the workout still waits for the taps. Absent: as long as they would take guided. Since cv 4."
+        },
         "cues": { "type": "string", "description": "Comma-separated, said instead of the count numbers." },
         "display": { "enum": ["both", "cue", "number"] },
         "cue": { "type": "string", "description": "timed: said at the start." },
