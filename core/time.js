@@ -1,9 +1,8 @@
 /* Durations, clock times and day keys. No DOM or browser UI: runs in any JavaScript engine. */
+/* the timer face and routine lengths: seconds alone under a minute, m:ss, h:mm:ss from an hour; rounded up */
 function fmt(sec) {
   sec = Math.max(0, Math.ceil(sec));
-  const m = Math.floor(sec / 60),
-    s = sec % 60;
-  return m ? m + ':' + String(s).padStart(2, '0') : String(s);
+  return sec < 60 ? String(sec) : fmtDur(sec);
 }
 /* Durations: stored as whole seconds; typed as 90, 1:30, 1.30, 20m, 1m30, 1m 30s, 1h; shown as m:ss */
 function parseDur(v) {
