@@ -5,6 +5,8 @@ import {
   PRESETS,
   bDur,
   canon,
+  hasEstimate,
+  holdLen,
   holdMode,
   isNewer,
   inRound,
@@ -157,6 +159,12 @@ describe('mig: older data', () => {
     const r = { id: 'r', cv: 2, sec: 1.5, blocks: [{ id: 'a', type: 'reps', tempo: 2 }], upd: 5 };
     expect(mig(r)).toEqual({ ...r, cv: CV });
   });
+
+  it('v4 adds only optional time estimates (issue 249): a v3 routine plays as before', () => {
+    const r = { id: 'r', cv: 3, hold: 'rounds', blocks: [{ id: 'a', type: 'reps', mode: 'tap', reps: 5 }], upd: 5 };
+    expect(CV).toBe(4);
+    expect(mig(r)).toEqual({ ...r, cv: 4 });
+  });
 });
 
 describe('canon: routines from storage or the account', () => {
@@ -263,12 +271,27 @@ describe('seqSteps: the Sequence block', () => {
 });
 
 describe("what a routine's settings mean", () => {
-  it('bDur: block length in seconds (tap reps: unknown)', () => {
+  it('bDur: block length in seconds (tap reps: their estimate, issue 249)', () => {
     expect(bDur({ type: 'timed', work: 30 }, {})).toBe(30);
     expect(bDur({ type: 'reps', mode: 'guided', reps: 3, counts: 4, repPause: 2 }, { sec: 1 })).toBe(16);
-    expect(bDur({ type: 'reps', mode: 'tap', reps: 3 }, {})).toBeNull();
+    // counted by tapping: as long as guided, or the step's own estimate
+    expect(bDur({ type: 'reps', mode: 'tap', reps: 3, counts: 4, repPause: 2 }, { sec: 1 })).toBe(16);
+    expect(bDur({ type: 'reps', mode: 'tap', reps: 3, counts: 4, tempo: 2 }, { sec: 1 })).toBe(24);
+    expect(bDur({ type: 'reps', mode: 'tap', reps: 3, counts: 4, est: 45 }, { sec: 1 })).toBe(45);
+    expect(bDur({ type: 'reps', mode: 'tap', reps: 3, counts: 4, est: 0 }, { sec: 1 })).toBe(12);
+    // an estimate only counts when the reps are counted by tapping
+    expect(bDur({ type: 'reps', mode: 'guided', reps: 3, counts: 4, est: 45 }, { sec: 1 })).toBe(12);
+    expect(hasEstimate({ type: 'reps', mode: 'tap' })).toBe(true);
+    expect(hasEstimate({ type: 'reps', mode: 'guided', est: 45 })).toBe(false);
+    expect(hasEstimate({ type: 'timed', work: 30 })).toBe(false);
     expect(bDur({ type: 'seq', work: 2, steps: 'a\nb @5\nc @tap' }, {})).toBe(7 + TAP_EST);
     expect(bDur({ type: 'seq', work: 2, steps: 'a\nc @30 @tap' }, {})).toBe(32);
+  });
+
+  it("holdLen: each Continue wait counts as the routine's own estimate, or TAP_EST (issue 249)", () => {
+    expect(holdLen({})).toBe(TAP_EST);
+    expect(holdLen({ holdEst: 45 })).toBe(45);
+    expect(holdLen({ holdEst: 0 })).toBe(TAP_EST);
   });
 
   it('inRound: every round, warm-up or finisher', () => {

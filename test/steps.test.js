@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TAP_EST } from '../core/routine.js';
 import {
   MOVES,
   build,
@@ -208,6 +209,32 @@ describe('build: the steps a routine plays', () => {
       ['Go', 0],
     ]);
     expect(waitEst({ type: 'wait', kind: 'prep', label: 'Next round', round: 2 })).toBe(0);
+  });
+
+  it('reps counted by tapping count at their estimate, and still wait for the taps (issue 249)', () => {
+    const tap = { id: 'p', type: 'reps', name: 'Push-ups', reps: 10, counts: 2, mode: 'tap' };
+    const [s] = build(routine([tap], { sec: 1.5 }));
+    expect(s).toMatchObject({ type: 'reps', mode: 'tap', dur: 30, est: true }); // as long as guided: 10 × 2 × 1.5 s
+    expect(stepLen(s)).toBe(Infinity);
+    expect(rTot(routine([tap], { sec: 1.5 }))).toBe(30);
+    const own = build(routine([{ ...tap, est: 75 }, timed('A', 20)]));
+    expect(own[0]).toMatchObject({ dur: 75, est: true });
+    expect([timeLeft(own, 0, 15), hasEst(own), hasEst(own, 1)]).toEqual([60 + 20, true, false]);
+    // guided reps aren't an estimate
+    expect(build(routine([{ ...tap, mode: 'guided' }], { sec: 1.5 }))[0].est).toBeUndefined();
+  });
+
+  it("Continue waits count at the routine's estimate, or the default one, which the run screen doesn't show (issue 249)", () => {
+    const blocks = [timed('A', 30), timed('B', 20)];
+    const def = build(routine(blocks, { hold: 'blocks' })).filter((s) => s.type === 'wait');
+    expect(def).toEqual([
+      { type: 'wait', kind: 'prep', label: 'Next block', round: 1, dur: TAP_EST, est: true, guess: true },
+    ]);
+    expect(waitEst(def[0])).toBe(0);
+    const r = routine(blocks, { rounds: 2, hold: 'rounds', holdEst: 40 });
+    const own = build(r).filter((s) => s.type === 'wait');
+    expect(own).toEqual([{ type: 'wait', kind: 'prep', label: 'Next round', round: 2, dur: 40, est: true }]);
+    expect([waitEst(own[0]), stepLen(own[0]), rTot(r)]).toEqual([40, Infinity, 2 * 50 + 40]);
   });
 });
 

@@ -5,9 +5,9 @@
    (issue 151). Every field writes through ui/editor.js's setB,
    so the routine format is the one it always was. */
 import { does } from './actions.js';
-import { bDur, hasEstimate, seqSteps, TAP_EST } from '../core/routine.js';
+import { bDur, hasEstimate, repsLen, seqSteps, TAP_EST } from '../core/routine.js';
 import { mmss } from '../core/time.js';
-import { BT, cueInfo, cur, dur, num, poolPreview, seqInfo, vfNote } from './editor.js';
+import { BT, cueInfo, cur, ds, dur, num, poolPreview, seqInfo, vfNote } from './editor.js';
 import { esc, svgi } from './html.js';
 import { S, store } from './storage.js';
 
@@ -237,6 +237,11 @@ function stepTitle(b) {
   return `Step ${cur.blocks.filter((x) => x.type !== 'rest').indexOf(b) + 1}`;
 }
 
+/* an optional estimate for a step that waits for a tap (issues 248, 249): empty, what it counts as shows greyed. It is
+   for the timeline and the routine's length; the workout still waits for the tap */
+function estField(id, label, v, def, act, args = []) {
+  return `<div><label for="${id}">${label} <span class="dh">· optional</span></label><div class="durw"><input id="${id}" class="dur" inputmode="decimal" autocomplete="off" data-min="0" data-v="${+v > 0 ? +v : 0}" value="${+v > 0 ? mmss(+v) : ''}" placeholder="${mmss(def)}" ${does(`input:${act} blur:seqEstOut`, ...args)}>${ds(label)}</div></div>`;
+}
 /* one step's sheet: its number, its name first (what you look for), with what it is under it; then for a timed step its
    cue and its length, and what else most steps change, always in view; the rest under More settings. Duplicate and Delete at the
    bottom, with the step's Position above them (the steps' order on a wide screen, where the step takes the rows' place in the panel) */
@@ -268,6 +273,7 @@ function stepSheet(b) {
         b.mode === 'tap' ? 'tap' : 'guided',
         ['click:e2Set', b.id, 'mode'],
       ) +
+      (b.mode === 'tap' ? estField(`${b.id}-est`, 'About how long', b.est, repsLen(b, cur), 'repsEst', [b.id]) : '') +
       list(b, 'cues', 'Count words', '', 'Word', `<p class="fhint cuecount" id="cc_${b.id}">${cueInfo(b)}</p>`) +
       `<div id="vf-${b.id}">${vfNote(b)}</div>`;
     more =
@@ -406,6 +412,7 @@ function resetSheets() {
   OPENSEQ = -1;
 }
 export {
+  estField,
   stepSheet,
   stepTitle,
   sumLine,

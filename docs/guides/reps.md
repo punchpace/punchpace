@@ -10,6 +10,7 @@ PunchPace counts each rep for you, or waits for your tap.
 | **Reps**                                  | How many times.                                                                      |
 | **Counts per rep**                        | How many counts one rep takes: 2 for _down, up_; 4 for _down, hold, up, stand_.      |
 | **Counting**                              | _App counts_ at a steady pace, or _Tap to count_: you tap the screen after each rep. |
+| **About how long** (Tap to count)         | Optional: how long the reps usually take you; empty counts them at the app's pace.   |
 | **Count words**                           | Said instead of the numbers, one per count: _Down, Hold, Up_.                        |
 | **Seconds per count** (More settings)     | This step's own pace; empty uses the routine's.                                      |
 | **Breather between reps** (More settings) | A short pause after every rep.                                                       |
@@ -25,6 +26,9 @@ Ten squats of 3 counts at 1 second each take 30 seconds.
 | You keep to the app's pace                      | You go at your own pace                              |
 | Controlled moves: squats, slow push-ups, raises | Moves that slow down as you tire: push-ups, pull-ups |
 | The step has a fixed length                     | The step lasts as long as you need                   |
+
+With _Tap to count_ the timeline and the routine's length count the step at **About how long**, and read as approximate (_~_).
+The workout still waits for your taps.
 
 ## Tips
 

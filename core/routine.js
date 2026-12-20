@@ -19,6 +19,7 @@ import { parseDur } from './time.js';
  * @property {number} [counts] counts per rep
  * @property {'guided' | 'tap'} [mode]
  * @property {number} [repPause]
+ * @property {number} [est] reps counted by tapping: about how long they take (s); absent: worked out as if guided (issue 249)
  * @property {string} [cues] comma-separated, said instead of the count numbers
  * @property {'both' | 'cue' | 'number'} [display]
  * @property {string} [cue] timed: said at the start
@@ -56,6 +57,7 @@ import { parseDur } from './time.js';
  * @property {string} [notes]
  * @property {number} [sec] count length (s)
  * @property {'rounds' | 'blocks'} [hold]
+ * @property {number} [holdEst] Continue: about how long each wait for a tap takes (s); absent: TAP_EST (issue 249)
  * @property {number[]} [days] 0 = Sunday … 6 = Saturday
  * @property {'am' | 'mid' | 'pm'} [when]
  * @property {string[]} [skip]
@@ -276,7 +278,7 @@ const PRESET_IDS = () => {
    brings a routine from the version before up to its own, and bumps CV. mig runs the steps a routine still needs; every
    place routines come in (storage, sync, import, a running workout) goes through it. Routines without cv are read as v2,
    the format before the schema; v1 (pre-October 2026, relative count lengths) is no longer read. */
-const CV = 3;
+const CV = 4;
 const MIGRATIONS = {
   // v3: older forms the app used to translate on every read are stored in their current form
   3: (r) => {
@@ -293,6 +295,9 @@ const MIGRATIONS = {
     });
     return x;
   },
+  // v4: optional time estimates for reps counted by tapping (a block's est) and Continue waits (holdEst), issue 249.
+  // Nothing to change: the version only tells an older device that it may not know these fields (isNewer)
+  4: (r) => r,
 };
 /**
  * A routine from a newer version of the app (cv above this app's CV, issue 155): this app may not know all of its
@@ -434,23 +439,38 @@ function seqLine(/** @type {string} */ l, /** @type {number} */ d) {
   if (!(s > 0)) return { t: l, dur: d, bad: true, v: m[2].trim() };
   return t ? { t, dur: s } : { t: 'Pause', dur: s, q: true };
 }
-// a block's length includes an estimate (a sequence line that waits for a tap): it reads as approximate
-const hasEstimate = (/** @type {Block} */ b) => b.type === 'seq' && seqSteps(b).some((x) => x.tap);
+/* Every step that ends with a tap has a time estimate, for the timeline, the clock and the routine's length; the workout
+   still waits for the tap (issues 248, 249). Reps counted by tapping: the block's own (est), or as long as they would take
+   guided, at the counts and seconds per count it has. A Continue wait: the routine's own (holdEst), or TAP_EST. */
+// a block's length includes an estimate (a sequence line that waits for a tap, reps counted by tapping): it reads as approximate
+const hasEstimate = (/** @type {Block} */ b) =>
+  (b.type === 'seq' && seqSteps(b).some((x) => x.tap)) || (b.type === 'reps' && b.mode === 'tap');
+/**
+ * How long a reps block takes guided, at its counts and seconds per count (s)
+ * @param {Block} b
+ * @param {Routine} r
+ * @returns {number}
+ */
+function repsLen(b, r) {
+  const t = b.tempo > 0 ? b.tempo : r.sec || 1,
+    n = Math.max(1, b.reps | 0);
+  return n * Math.max(1, b.counts | 0) * t + (n - 1) * (b.repPause || 0);
+}
 /**
  * @param {Block} b
  * @param {Routine} r
- * @returns {number | null} s; null: a tap reps block (as long as it takes)
+ * @returns {number} s; reps counted by tapping: their estimate
  */
 function bDur(b, r) {
   if (b.type === 'seq') return seqSteps(b).reduce((a, x) => a + x.dur, 0);
-  if (b.type === 'reps') {
-    if (b.mode === 'tap') return null;
-    const t = b.tempo > 0 ? b.tempo : r.sec || 1,
-      n = Math.max(1, b.reps | 0);
-    return n * Math.max(1, b.counts | 0) * t + (n - 1) * (b.repPause || 0);
-  }
+  if (b.type === 'reps') return b.mode === 'tap' && +b.est > 0 ? +b.est : repsLen(b, r);
   return +b.work || 0;
 }
+/**
+ * How long each Continue wait is said to take (s): the routine's own, or TAP_EST
+ * @param {Routine} r
+ */
+const holdLen = (r) => (+r.holdEst > 0 ? +r.holdEst : TAP_EST);
 
 // A block runs in every round, or only in the first round (warm-up) or only in the last round (finisher)
 /**
@@ -514,6 +534,8 @@ export {
   TAP_EST,
   hasEstimate,
   bDur,
+  repsLen,
+  holdLen,
   inRound,
   holdMode,
   logMode,

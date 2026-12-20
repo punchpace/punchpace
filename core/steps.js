@@ -1,6 +1,6 @@
 /* A routine as the list of steps the timer plays, and the moves and tones of boxing combos.
    No DOM or browser UI: runs in any JavaScript engine. */
-import { holdMode, inRound, seqSteps } from './routine.js';
+import { bDur, holdLen, holdMode, inRound, seqSteps } from './routine.js';
 /** @typedef {import('./routine.js').Routine} Routine */
 /**
  * One step the timer plays. type: time (runs for dur s), reps (counted) or wait (until a tap) · kind: what it is to the
@@ -11,9 +11,10 @@ import { holdMode, inRound, seqSteps } from './routine.js';
  * @property {'prep' | 'work' | 'rest'} kind
  * @property {string} label
  * @property {number} round
- * @property {number} [dur] s; a tap reps step: 0; a sequence's wait: its estimate (est), which the timer doesn't wait for
+ * @property {number} [dur] s; a step that waits for a tap (a wait, reps counted by tapping): its estimate (est), which the
+ *   timer doesn't wait for (issues 248, 249)
  * @property {boolean} [est]
- * @property {boolean} [guess] a sequence's wait without an estimate of its own: its dur is the default one (TAP_EST)
+ * @property {boolean} [guess] a wait without an estimate of its own: its dur is the default one (TAP_EST)
  * @property {number} [reps]
  * @property {number} [counts]
  * @property {number} [tempo] s per count
@@ -40,7 +41,7 @@ import { holdMode, inRound, seqSteps } from './routine.js';
  * @property {number} [sn] steps in the sequence
  */
 const rTot = (/** @type {Routine} */ r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
-// some of the steps' time is an estimate (a sequence's wait for a tap, issue 248): its total reads as approximate
+// some of the steps' time is an estimate (a step that waits for a tap, issues 248, 249): its total reads as approximate
 const hasEst = (/** @type {Step[]} */ steps, i = 0) => steps.slice(i).some((s) => s.est);
 /**
  * How long a step that waits for a tap is said to take, when the routine says so (s): 0 for one that gives no estimate
@@ -51,8 +52,8 @@ const hasEst = (/** @type {Step[]} */ steps, i = 0) => steps.slice(i).some((s) =
  */
 const waitEst = (s) => (s.type === 'wait' && s.est && !s.guess ? s.dur || 0 : 0);
 /**
- * Seconds of the workout still to go, t seconds into step i: what's left of that step plus every step after it. Steps
- * without a length (a tap to start, reps you tap) count as nothing, as in rTot; a sequence's wait as its estimate. The run screen's bar shows it.
+ * Seconds of the workout still to go, t seconds into step i: what's left of that step plus every step after it, as in
+ * rTot: a step that waits for a tap (a wait, reps you tap) as its estimate. The run screen's bar shows it.
  * @param {Step[]} steps
  * @param {number} i
  * @param {number} t
@@ -72,7 +73,9 @@ function build(r) {
   const st = [];
   const P = (/** @type {Step} */ s) => st.push(s);
   const hm = holdMode(r),
-    tm = toneMap(r.blocks);
+    tm = toneMap(r.blocks),
+    // a Continue wait: its estimate, the routine's own or the default one (issue 249)
+    hold = { dur: holdLen(r), est: true, ...(+r.holdEst > 0 ? {} : { guess: true }) };
   if (r.prep > 0) P({ type: 'time', kind: 'prep', label: 'Get ready', dur: r.prep, round: 1 });
   for (let k = 1; k <= r.rounds; k++) {
     const last = k === r.rounds;
@@ -97,7 +100,8 @@ function build(r) {
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean),
-          dur: b.mode === 'tap' ? 0 : reps * per - (b.repPause || 0),
+          dur: b.mode === 'tap' ? bDur(b, r) : reps * per - (b.repPause || 0),
+          ...(b.mode === 'tap' ? { est: true } : {}),
           round: k,
         });
       } else if (b.type === 'timed')
@@ -145,7 +149,7 @@ function build(r) {
         P({ type: 'time', kind: 'rest', label: 'Rest', dur: b.restAfter, round: k });
     });
     if (!last && r.rest > 0) P({ type: 'time', kind: 'rest', label: 'Round rest', dur: r.rest, round: k });
-    if (!last && hm === 'rounds') P({ type: 'wait', kind: 'prep', label: 'Next round', round: k + 1 }); // hold until a tap
+    if (!last && hm === 'rounds') P({ type: 'wait', kind: 'prep', label: 'Next round', round: k + 1, ...hold }); // hold until a tap
   }
   let out = st;
   if (hm === 'blocks') {
@@ -154,7 +158,13 @@ function build(r) {
     st.forEach((s) => {
       if (s.kind === 'work') {
         if (pr && !(s.si > 0))
-          out.push({ type: 'wait', kind: 'prep', label: s.round !== pr ? 'Next round' : 'Next block', round: s.round });
+          out.push({
+            type: 'wait',
+            kind: 'prep',
+            label: s.round !== pr ? 'Next round' : 'Next block',
+            round: s.round,
+            ...hold,
+          });
         pr = s.round;
       }
       out.push(s);

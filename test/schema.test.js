@@ -160,9 +160,16 @@ describe('schema/routine.schema.json', () => {
     expect(valid({ ...r, extra: 1 })).toEqual(['/ must NOT have additional properties: extra']);
     expect(valid({ ...r, rounds: '2' })).toEqual(['/rounds must be integer']);
     expect(valid({ ...r, cv: 2 })).toEqual(['/cv must be equal to constant']);
+    expect(valid({ ...r, holdEst: 0 })).toEqual(['/holdEst must be > 0']);
     expect(valid({ ...r, blocks: [{ ...r.blocks[0], type: 'run' }] })).toEqual([
       '/blocks/0/type must be equal to one of the allowed values',
     ]);
+  });
+
+  it('the time estimates of steps that wait for a tap are valid (issue 249)', () => {
+    const [r] = canon(structuredClone(V2));
+    const tap = { ...r.blocks[0], type: 'reps', mode: 'tap', est: 90 };
+    expect(valid({ ...r, hold: 'blocks', holdEst: 20, blocks: [tap] })).toEqual([]);
   });
 
   it('every combo order the editor offers is valid', () => {

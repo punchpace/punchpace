@@ -126,7 +126,8 @@ test('a routine from the old editor opens with its rows and is stored unchanged'
   await page.locator('#edit').getByTitle('Back').click();
   const r = await stored(page, 'Old one');
   const { upd, ...rest } = r;
-  expect(rest).toEqual(OLD);
+  // only its format version moves on (cv 4 adds optional fields, issue 249): nothing else in it changes
+  expect(rest).toEqual({ ...OLD, cv: 4 });
 });
 
 // a new name stops at 40 characters, with the count from 30 on; a longer one stored before is kept whole (#220)
@@ -218,13 +219,18 @@ test('rounds, rest between rounds and what comes after still save', async ({ pag
   // the rest between rounds is in the Rounds sheet
   await moreRounds(page, 2, true);
   await sheet(page).getByLabel('Rest between rounds', { exact: true }).fill('0:45');
+  const each = sheet(page).getByRole('textbox', { name: /About how long each wait/ });
+  await expect(each).toHaveCount(0); // nothing waits yet
   await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
+  // each wait takes an optional estimate; empty, it counts as 10 s (issue 249)
+  await expect(each).toHaveAttribute('placeholder', '0:10');
+  await each.fill('0:20');
   await sheet(page).locator('.shhead .shclose').click();
   // closing takes the sheet's step off the history (issue 182), a moment later: a reload before then is cut off
   await expect.poll(() => page.evaluate(() => !(history.state && history.state.sheet))).toBe(true);
   await page.reload();
   const r = await stored(page, 'Rounds');
-  expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds' });
+  expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds', holdEst: 20, cv: 4 });
 });
 
 test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', async ({ page }) => {
@@ -386,7 +392,15 @@ test('each kind of step saves what its sheet changes, in the routine format as b
 
   await open('Reps');
   await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
+  // counted by the app, there is nothing to estimate
+  await expect(sheet(page).getByRole('textbox', { name: /About how long/ })).toHaveCount(0);
   await sheet(page).getByRole('radio', { name: 'Tap to count' }).click();
+  // reps counted by tapping take an optional estimate; empty, they count as long as guided, which it shows (issue 249)
+  const est = sheet(page).getByRole('textbox', { name: /About how long/ });
+  await expect(est).toHaveValue('');
+  await expect(est).toHaveAttribute('placeholder', '0:16'); // 8 reps × 2 counts × 1 s
+  await expect(sheet(page).locator('#shSum')).toContainText('about');
+  await est.fill('1:30');
   // a list opens to type in; List shows it as rows, and the device remembers that for its kind of list. + adds a row,
   // Enter the next one
   await expect(sheet(page).getByRole('radio', { name: 'Type' })).toBeChecked();
@@ -440,7 +454,7 @@ test('each kind of step saves what its sheet changes, in the routine format as b
 
   await page.locator('#edit').getByTitle('Back').click();
   const [reps, timed, seq, box] = (await stored(page, 'Every sheet')).blocks;
-  expect(reps).toMatchObject({ reps: 8, mode: 'tap', cues: 'down, up', display: 'cue', repPause: 1.5 });
+  expect(reps).toMatchObject({ reps: 8, mode: 'tap', est: 90, cues: 'down, up', display: 'cue', repPause: 1.5 });
   expect(timed).toMatchObject({ work: 45, cue: 'Elbows under shoulders', lastOnly: true });
   expect(seq.steps).toBe('Ready @tap\nArm circles\nStep two @6 @tap\nHold @10\nJumping jacks');
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });

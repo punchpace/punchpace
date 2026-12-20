@@ -36,6 +36,27 @@ describe('merge: this device and the account', () => {
     expect(byId(merge({ routines: [old] }, { routines: [edited] }), 'a').name).toBe('New');
   });
 
+  it('time estimates belong to the routine: the newest edit brings or drops them (issue 249)', () => {
+    const tap = {
+      id: 'a-b',
+      type: 'reps',
+      name: 'Push-ups',
+      reps: 10,
+      counts: 2,
+      mode: 'tap',
+      repPause: 0,
+      cues: '',
+      display: 'both',
+      lastOnly: false,
+      restAfter: 0,
+    }; // as stored: repaired (norm), so merge returns it as is
+    const set = rt('a', 200, { cv: CV, hold: 'blocks', holdEst: 20, blocks: [{ ...tap, est: 60 }] });
+    const plain = rt('a', 100, { cv: CV, hold: 'blocks', blocks: [tap] });
+    expect(byId(merge({ routines: [plain] }, { routines: [set] }), 'a')).toEqual(set);
+    const cleared = { ...plain, upd: 300 };
+    expect(byId(merge({ routines: [cleared] }, { routines: [set] }), 'a')).toEqual(cleared);
+  });
+
   it('a delete removes the routine on both sides, and the deletes are kept', () => {
     const m = merge({ routines: [], deleted: { a: 300 } }, { routines: [rt('a', 200), rt('b', 1)] });
     expect(ids(m)).toEqual(['b']);

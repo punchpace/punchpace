@@ -2,7 +2,7 @@
   "routines": [
     {
       "id": "guide-timed",
-      "cv": 3,
+      "cv": 4,
       "name": "Desk break",
       "icon": "timer",
       "color": "teal",

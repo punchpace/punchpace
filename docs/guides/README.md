@@ -49,6 +49,8 @@ flowchart TD
 
 - **Rounds**, in the timeline's heading: how often the steps repeat.
 - **Get ready** and **Rest between rounds**: tap them on the timeline to set their length.
+- **Then** (with Rest between rounds): _Go on_, _Wait for a tap_ before each next round, or _Tap before every step_.
+  A wait counts as 10 seconds in the routine's length, or as long as **About how long each wait** says.
 - **Runs in** (a step's More settings): _Round 1_ for a warm-up, _Last round_ for a finisher, _Every round_ for the rest.
 - **Seconds per count** (routine settings, _Logging and timing_): how long one count lasts in Reps and in combos. A step can set its own.
 - **Days** and **Part of day** (routine settings, _When_): when the routine shows up on Home.
