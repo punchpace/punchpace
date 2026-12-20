@@ -1,6 +1,6 @@
 /* Sound & voice: beeps, move tones, the voice coach and its diagnostics, background beeps, and the Sound & voice form. */
 import { does } from './actions.js';
-import { countdownOf, cuePlan } from '../core/engine.js';
+import { countdownOf, cuePlan, secondCues } from '../core/engine.js';
 import { DEF_SET } from '../core/routine.js';
 import { TICK, TONES, moveTones } from '../core/steps.js';
 import {
@@ -604,6 +604,53 @@ function toggleMute() {
 }
 const waitTx = (s) => waitText(s, voiceLang());
 const cdn = (s) => countdownOf(s, SV().countdown);
+/* The sounds of the run screen's cues, also played by the editor's preview with sound (issue 242), so both sound the
+   same. A step starting (enter() in ui/runner.js): its beep, unless it already played in the background (bg), and what
+   the voice says. name: the routine's */
+function enterSound(s, name, bg) {
+  if (s.type === 'wait') {
+    if (!bg) beep(784, 0.2);
+    say(waitTx(s));
+  } else if (s.kind === 'work') {
+    if (!bg) beep(1046, 0.25, 'square', 0.6);
+    say(
+      s.type === 'reps'
+        ? `${s.label}. ${s.reps} ${ph('reps')}`
+        : s.boxing
+          ? `${s.label}. ${ph('fight')}`
+          : s.q
+            ? ''
+            : s.cue || s.label,
+    );
+  } else if (s.kind === 'rest') {
+    if (!bg) bell();
+    say(`${ph(s.label)}. ${sayDur(s.dur)}`);
+  } else say(`${name}. ${ph('Get ready')}`);
+}
+// a timed step at a new whole second left (sec): its countdown beep and number, Halfway, Ten seconds
+function secondSound(s, sec) {
+  const q = secondCues(s, sec, cdn(s));
+  if (q.beep) {
+    beep(q.beep, 0.12);
+    if (q.count) say(String(sec), true, true);
+  }
+  if (q.halfway) say(ph('halfway'), false);
+  if (q.ten) say(ph('ten'), false);
+}
+// a rep's count (rep, c: 0-based): a beep, higher on the first count, and the count or rep number the voice says
+function countSound(rep, c, s) {
+  const first = c === 0;
+  beep(first ? 1175 : 740, first ? 0.12 : 0.06, first ? 'square' : 'sine', first ? 0.7 : 0.5);
+  const lbl = s.cues[c],
+    sp = s.mode === 'guided' ? cSay(s) : SV().speakCounts;
+  if (sp === 'every') say(lbl || (s.counts > 1 ? String(c + 1) : String(rep + 1)), true, true);
+  else if (sp === 'reps' && first) say(String(rep + 1), true, true);
+}
+// the end: the bell, unless it already played in the background (bg), and Done
+function doneSound(bg) {
+  if (!bg) bell();
+  say(ph('done'));
+}
 let NOISE = null;
 function tone(i, d, at, force) {
   if (muted || (!force && silentHere())) return; // mute wins, also over the editor's ▶
@@ -709,6 +756,10 @@ export {
   volTry,
   waitTx,
   cdn,
+  enterSound,
+  secondSound,
+  countSound,
+  doneSound,
   comboTones,
   countPlan,
   cSay,

@@ -5,8 +5,10 @@ import {
   comboGap,
   countdownOf,
   cuePlan,
+  cuesBetween,
   drawCombo,
   guidedAt,
+  previewCalls,
   runDevice,
   runLive,
   secondCues,
@@ -218,6 +220,92 @@ describe('cuePlan: the beeps queued ahead for the background', () => {
   it('Tones only boxing steps are handed back for the caller to draw', () => {
     const ev = cuePlan([t(60, { boxing: true, vfit: 'tones', combos: ['1-2'] })], 0, 500, 0, () => 0);
     expect(ev).toContainEqual({ box: true, i: 0, s0: 500 });
+  });
+});
+
+describe("cuesBetween: the run screen's cues for the editor's preview with sound (issue 242)", () => {
+  const prep = { type: 'time', kind: 'prep', label: 'Get ready', dur: 5 };
+  const reps = {
+    type: 'reps',
+    kind: 'work',
+    label: 'Squats',
+    mode: 'guided',
+    reps: 2,
+    counts: 2,
+    tempo: 1,
+    repPause: 1,
+    cues: [],
+    dur: 5,
+  };
+  const wait = { type: 'wait', kind: 'prep', label: 'Next block', dur: 10, est: true };
+  const steps = [prep, t(30, { label: 'Plank' }), reps, wait, { type: 'time', kind: 'rest', label: 'Rest', dur: 5 }];
+  const cd = () => 3;
+  const at = (q) => q.map((x) => [x.at, x.cue, x.i, x.sec ?? x.c ?? '']);
+
+  it('starts each step with its announcement, at the same moment as a run', () => {
+    expect(
+      cuesBetween(steps, 0, 60, cd)
+        .filter((q) => q.cue === 'enter')
+        .map((q) => [q.at, q.i]),
+    ).toEqual([
+      [0, 0],
+      [5, 1],
+      [35, 2],
+      [40, 3],
+      [50, 4],
+    ]);
+  });
+
+  it("plays a timed step's countdown and Halfway and Ten seconds when the run screen would", () => {
+    expect(at(cuesBetween(steps, 5, 35, cd).filter((q) => q.i === 1 && q.cue === 'sec'))).toEqual([
+      [20, 'sec', 1, 15],
+      [25, 'sec', 1, 10],
+      [32, 'sec', 1, 3],
+      [33, 'sec', 1, 2],
+      [34, 'sec', 1, 1],
+    ]);
+    // the same as secondCues says for each of those seconds
+    expect(secondCues(steps[1], 15, 3).halfway).toBe(true);
+    expect(secondCues(steps[1], 10, 3).ten).toBe(true);
+  });
+
+  it("counts a guided reps step's reps, with the breather between them", () => {
+    expect(at(cuesBetween(steps, 35, 40, cd).filter((q) => q.cue === 'count'))).toEqual([
+      [35, 'count', 2, 0],
+      [36, 'count', 2, 1],
+      [38, 'count', 2, 0],
+      [39, 'count', 2, 1],
+    ]);
+  });
+
+  it('gives a step that waits for a tap its estimate, and plays Done at the end', () => {
+    const q = cuesBetween(steps, 40, Infinity, cd);
+    expect(q[0]).toMatchObject({ at: 40, cue: 'enter', i: 3 });
+    expect(q.at(-1)).toEqual({ at: 55, cue: 'done', i: 5 });
+  });
+
+  it('plays each cue once over the frames of a play, however they are cut', () => {
+    const all = cuesBetween(steps, 0, Infinity, cd);
+    const frames = [];
+    for (let a = 0; a < 55; a += 0.37) frames.push(...cuesBetween(steps, a, Math.min(55, a + 0.37), cd));
+    frames.push(...cuesBetween(steps, 55, Infinity, cd));
+    expect(at(frames)).toEqual(at(all));
+  });
+
+  it('only what lies between the two moments: a playhead moved on plays nothing it skipped', () => {
+    expect(cuesBetween(steps, 26, 31, cd)).toEqual([]);
+  });
+
+  it("calls a boxing step's combos in order, the first after 1.5 s, none in its last 1.5 s", () => {
+    const box = t(10, { boxing: true, combos: ['1-2', '1-2-3'], cl: 1, minGap: 1, maxGap: 3 });
+    expect(previewCalls(box)).toEqual([
+      { at: 1.5, c: '1-2' },
+      { at: 5.5, c: '1-2-3' },
+    ]);
+    expect(cuesBetween([box], 0, 10, () => 0).filter((q) => q.cue === 'call')).toEqual([
+      { at: 1.5, cue: 'call', i: 0, c: '1-2' },
+      { at: 5.5, cue: 'call', i: 0, c: '1-2-3' },
+    ]);
   });
 });
 

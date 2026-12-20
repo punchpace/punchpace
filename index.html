@@ -278,13 +278,13 @@
         </header>
         <!-- a routine from a newer version of the app (issue 155): shown read-only, with how to update (ui/editor.js renderRO) -->
         <div id="edRO" class="card edro"></div>
-        <!-- the editor (ui/outline.js): a silent preview, the timeline as tiles with buttons to add a step, a card that sums
+        <!-- the editor (ui/outline.js): a preview, the timeline as tiles with buttons to add a step, a card that sums
              up the routine's settings, and the workout as rows. Edit opens the settings (#e2Set). On a wide screen
              (issue 151, the Focus board) the preview fills the left, what's open the panel on the right (with nothing
              open the card and the steps as rows, issue 245) and the timeline the width under them -->
         <div id="edNew" class="e2">
-          <!-- the preview (ui/preview.js): the routine played without sound, showing the step at the playhead as the
-               run screen would. Play runs it at its own pace; a tap on the timeline moves the playhead there -->
+          <!-- the preview (ui/preview.js): the routine played, showing the step at the playhead as the run screen would.
+               Play runs it at its own pace, silent unless Sound is on; a tap on the timeline moves the playhead there -->
           <section id="e2Pv" class="pv" aria-labelledby="e2PvT">
             <h3 id="e2PvT" class="sech">Preview</h3>
             <div class="pvstage">
@@ -295,6 +295,14 @@
             </div>
             <div class="pvctl">
               <button id="pvPlay" class="pvplay" data-on="click:pvToggle" aria-label="Play preview"></button>
+              <button
+                id="pvSnd"
+                class="ghost pvsnd"
+                data-on="click:pvSound"
+                aria-pressed="false"
+                aria-label="Sound"
+                title="Play the preview with sound"
+              ></button>
               <span class="pvclock tnum"
                 ><span id="pvAt">0:00</span> <span class="muted">/ <span id="pvAll">0:00</span></span></span
               >

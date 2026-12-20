@@ -16,8 +16,10 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
 
 - A header: Back, the name with its steps and length, Test and Done.
   Edits autosave, so Back and Done both keep them.
-- A silent preview (`ui/preview.js`; what it shows comes from `core/preview.js`): the step at the playhead as the run screen would show it, with play and a clock.
-  It never makes a sound.
+- A preview (`ui/preview.js`; what it shows comes from `core/preview.js`): the step at the playhead as the run screen would show it, with play and a clock.
+  It is silent unless its Sound switch is on (#242, remembered on the device in `S.pvSound`): then it plays the run screen's beeps and voice at the same moments (`cuesBetween` in `core/engine.js`, played by the shared `enterSound`, `secondSound`, `countSound` and `doneSound` in `ui/sound.js`), with the routine's own sound settings.
+  Boxing calls come in order at the preview's moments (`previewCalls`), as the run screen draws them at random.
+  Pausing, moving the playhead or closing the editor stops what is being said.
 - The timeline from `core/timeline.js` as tiles, roughly to scale (or exactly, To scale).
   A short part is at least 4rem wide so its time shows and a tap finds it (#240: `layout` in `core/preview.js`); the preview still plays it at its real pace (`rate`).
   It has Get ready, the rounds (their own sheet, `rounds`; with two or more each round is marked above its tiles, `#e2Bands`) and chips to add a step in its heading.
@@ -60,5 +62,6 @@ A step's panel starts with its name, a timed step's then with its cue (Name, Cue
 Routines have no icon on screen (#188); the `icon` field stays in the format and sync.
 
 `test/e2e/editor.test.js` covers the editor: it passes tasks 1, 3, 4, 5 and 6 of the editor test (#150) and matches the Focus board (name, settings and notes card, numbered rows in the routine's colour, chips).
+The preview plays with sound only once Sound is on, and pausing or moving the playhead stops the voice.
 Each kind of step's sheet and Routine settings save what they change; a routine the old editor saved opens with its rows and is stored unchanged; it works with only the keyboard.
 On a computer and a phone turned sideways it checks the Focus board: a step (opened from the timeline, in the Name, Cue, Length order) and Routine settings in the panel beside the preview, the timeline across the bottom, and with nothing open the settings card and the step rows in the panel, a row opening its step there.

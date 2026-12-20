@@ -963,7 +963,7 @@ test.describe('on a computer', () => {
   });
 });
 
-// The Focus layout (#151): a silent preview showing the step at the playhead, the timeline's tiles to scale, a step's
+// The Focus layout (#151): a preview showing the step at the playhead (silent unless Sound is on), the timeline's tiles to scale, a step's
 // Type, and a test run that comes back to the editor
 test("the preview shows the step at the playhead, silently; a tap on a tile moves it to the tile's start", async ({
   page,
@@ -1032,6 +1032,56 @@ test("the preview shows the step at the playhead, silently; a tap on a tile move
   await page.getByRole('button', { name: 'Pause preview' }).click();
   await expect(page.getByRole('button', { name: 'Play preview' })).toBeVisible();
   expect(await page.evaluate(() => window.__said)).toBe(0);
+});
+
+// Sound (#242): off by default; on, the preview says and beeps what the run screen would at the same moments, and
+// pausing or moving the playhead stops what is being said. The device remembers the switch. (Speech is recorded here;
+// the test browser is muted and speaks at volume 0 anyway)
+test('the preview plays with sound once Sound is on, and stops it on pause', async ({ page }) => {
+  await wideRoutine(page);
+  await page.reload();
+  const record = () =>
+    page.evaluate(() => {
+      window.__said = [];
+      window.__cut = 0;
+      speechSynthesis.speak = (u) => window.__said.push(u.text);
+      speechSynthesis.cancel = () => window.__cut++;
+    });
+  await record();
+  await openRoutine(page, 'Wide');
+  const snd = page.getByRole('button', { name: 'Sound' });
+  await expect(snd).toHaveAttribute('aria-pressed', 'false');
+  // off: Play stays silent
+  await page.getByRole('button', { name: 'Play preview' }).click();
+  await expect(page.locator('#pvAt')).not.toHaveText('0:00', { timeout: 3000 });
+  await page.getByRole('button', { name: 'Pause preview' }).click();
+  expect((await page.evaluate(() => window.__said)).filter((t) => t.trim())).toEqual([]);
+  // on: from the start, the run screen's Get ready
+  await snd.click();
+  await expect(snd).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#e2Tl .tls').first().click();
+  await expect(page.locator('#pvAt')).toHaveText('0:00');
+  await sheet(page).locator('.shhead .shclose').click();
+  await page.evaluate(() => (window.__said = []));
+  await page.getByRole('button', { name: 'Play preview' }).click();
+  await expect.poll(() => page.evaluate(() => window.__said)).toContain('Wide. Get ready');
+  // moving the playhead (Shift and an arrow, as a drag along the ruler) stops what is being said
+  let cut = await page.evaluate(() => window.__cut);
+  await page.locator('#e2Tl').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.getByRole('button', { name: 'Play preview' })).toBeVisible();
+  expect(await page.evaluate(() => window.__cut)).toBeGreaterThan(cut);
+  // Play in the middle of Get ready: where you are, as a run says it coming back to a workout; then Plank as it starts
+  await page.evaluate(() => (window.__said = []));
+  await page.getByRole('button', { name: 'Play preview' }).click();
+  await expect.poll(() => page.evaluate(() => window.__said)).toContain('Get ready');
+  await expect.poll(() => page.evaluate(() => window.__said), { timeout: 8000 }).toContain('Plank');
+  // pausing stops it too
+  cut = await page.evaluate(() => window.__cut);
+  await page.getByRole('button', { name: 'Pause preview' }).click();
+  expect(await page.evaluate(() => window.__cut)).toBeGreaterThan(cut);
+  // remembered on this device
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_set') || '{}').pvSound)).toBe(true);
 });
 
 // many short steps and rests (#240): 10 × (8 s, rest 4 s), then 4 min

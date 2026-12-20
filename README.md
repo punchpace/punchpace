@@ -7,7 +7,7 @@ PunchPace talks you through the routines you repeat every day or week, from a mo
 <p>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png"><img src="docs/screenshots/home.png" width="200" alt="Home screen: how many of today's routines are done on top, then Up next with Start and how often it was done this week; below it the rest of today, grouped by morning, midday and evening"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/run-dark.jpg"><img src="docs/screenshots/run.jpg" width="200" alt="Run screen during a boxing round: Work over a large 2:54, the combo 1-2-3 under it, then a bar with what's next and 10:54 left, and a wide Pause button"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/editor-dark.png"><img src="docs/screenshots/editor.png" width="200" alt="Editor: the routine's name, a silent preview of the step at the playhead, the timeline as tiles drawn to scale (short ones a little wider, so they can be read), and the routine settings"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/editor-dark.png"><img src="docs/screenshots/editor.png" width="200" alt="Editor: the routine's name, a preview of the step at the playhead, the timeline as tiles drawn to scale (short ones a little wider, so they can be read), and the routine settings"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/week-dark.png"><img src="docs/screenshots/week.png" width="200" alt="Week view: today open with its routines, the other days with a dot per routine, filled when done"></picture>
 </p>
 <p>
@@ -35,7 +35,7 @@ Sign in with Google or GitHub only if you want your routines and workouts on mor
 - **Starts from a template:** a stretch, a desk break, a study block, a clean-up or a kettlebell, dumbbell, band or boxing workout, yours to change.
 - **Plans your day:** routines show up on the days and times of day you choose, with the next one ready to start.
 - **Keeps track:** a history, streaks, and a week that shows what's done and what's left.
-- **Easy to edit:** a timeline of your routine with a silent preview, so you see how it runs before you start.
+- **Easy to edit:** a timeline of your routine with a preview, so you see and hear how it runs before you start.
 - **Works anywhere:** on a phone, tablet or computer, installable, offline, and synced across devices if you sign in.
 - **For everyone:** light and dark, follows your text size and reduce motion, works with a keyboard and a screen reader.
 

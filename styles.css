@@ -4504,6 +4504,19 @@ dialog.sheet > p {
   color: var(--text-muted);
   cursor: default;
 }
+/* the preview's sound switch (issue 242): the muted speaker while off, the speaker in the accent colour while on */
+.pvsnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-target);
+  padding: 0;
+  border-radius: var(--radius-round);
+}
+.pvsnd[aria-pressed='true'] {
+  color: var(--accent-text);
+}
 .pvclock {
   flex: none;
 }
