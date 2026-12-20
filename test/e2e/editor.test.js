@@ -1084,6 +1084,161 @@ test('the preview plays with sound once Sound is on, and stops it on pause', asy
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_set') || '{}').pvSound)).toBe(true);
 });
 
+// press and hold a step to move it (#162): four steps, Plank with a Rest after that moves with it
+const moveRoutine = (page) =>
+  page.evaluate(() => {
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([
+        {
+          id: 'm',
+          name: 'Move',
+          cv: 4,
+          rounds: 1,
+          rest: 0,
+          prep: 5,
+          blocks: [
+            { id: 'w', type: 'timed', name: 'Warm-up', work: 60 },
+            { id: 'p', type: 'timed', name: 'Plank', work: 45, restAfter: 10 },
+            { id: 'u', type: 'reps', name: 'Push-ups', reps: 10, counts: 2, mode: 'guided' },
+            { id: 'b', type: 'reps', name: 'Burpees', reps: 8, counts: 1, mode: 'guided' },
+          ],
+        },
+      ]),
+    );
+  });
+const stepNames = (page) => page.locator('#e2List .olitem .olwork b').allTextContents();
+const storedOrder = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines'))[0].blocks.map((b) => b.name));
+// a finger on the screen (Chrome's own touch events, which the page sees as touch pointers)
+async function finger(page) {
+  const cdp = await page.context().newCDPSession(page);
+  return {
+    down: (x, y) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
+    move: (x, y) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] }),
+    up: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+  };
+}
+const mid = async (loc) => {
+  await loc.scrollIntoViewIfNeeded();
+  const b = await loc.boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, b };
+};
+
+test('press and hold a step to move it; a quick swipe still scrolls; its Rest after moves with it', async ({
+  page,
+}) => {
+  await moveRoutine(page);
+  await page.reload();
+  await openRoutine(page, 'Move');
+  await expect(page.locator('.olhint')).toHaveText('Tap a step to open it, press and hold to move it.');
+  const f = await finger(page),
+    item = (n) => page.locator('#e2List .olitem', { hasText: n });
+  // moved before the hold: no step lifts, nothing moves
+  let p = await mid(item('Warm-up'));
+  await f.down(p.x, p.y);
+  for (let k = 1; k <= 6; k++) await f.move(p.x, p.y - k * 10);
+  await f.up();
+  await expect(page.locator('#e2List .olitem.drag')).toHaveCount(0);
+  expect(await stepNames(page)).toEqual(['Warm-up', 'Plank', 'Push-ups', 'Burpees']);
+  // held: Warm-up lifts, its place said for a screen reader; dragged past Plank (and its Rest after) and dropped
+  p = await mid(item('Warm-up'));
+  await f.down(p.x, p.y);
+  await expect(page.locator('#e2List .olitem.drag')).toHaveCount(1);
+  await expect(page.locator('#e2MoveSay')).toHaveText('Warm-up: first');
+  const to = await mid(item('Push-ups'));
+  for (let y = p.y; y < to.b.y + 4; y += 8) await f.move(p.x, y);
+  await expect(page.locator('#e2MoveSay')).toHaveText('Warm-up: after Plank');
+  await f.up();
+  await expect.poll(() => stepNames(page)).toEqual(['Plank', 'Warm-up', 'Push-ups', 'Burpees']);
+  await expect.poll(() => storedOrder(page)).toEqual(['Plank', 'Warm-up', 'Push-ups', 'Burpees']);
+  // Plank's Rest after is still right after it
+  await expect(item('Plank').locator('.olrow')).toHaveCount(2);
+  // the release was not a tap: nothing opened
+  await expect(sheet(page)).not.toBeVisible();
+  // a tap still opens a step
+  await item('Burpees').locator('.olrow').click();
+  await expect(sheet(page)).toBeVisible();
+});
+
+test('held without dragging, a step stays lifted with ↑ ↓ and Done; each move is said', async ({ page }) => {
+  await moveRoutine(page);
+  await page.reload();
+  await openRoutine(page, 'Move');
+  const f = await finger(page),
+    item = (n) => page.locator('#e2List .olitem', { hasText: n });
+  const p = await mid(item('Burpees'));
+  await f.down(p.x, p.y);
+  await expect(page.locator('#e2List .olitem.drag')).toHaveCount(1);
+  await f.up();
+  const bar = page.locator('.e2move');
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText('Moving Burpees');
+  await expect(item('Burpees')).toHaveClass(/\bheld\b/);
+  await expect(sheet(page)).not.toBeVisible();
+  // last: it can't go later
+  await expect(page.getByRole('button', { name: 'Move later' })).toBeDisabled();
+  // every control 44px or more
+  for (const b of await bar.getByRole('button').all()) {
+    const r = await b.boundingBox();
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole('button', { name: 'Move earlier' }).click();
+  await expect.poll(() => stepNames(page)).toEqual(['Warm-up', 'Plank', 'Burpees', 'Push-ups']);
+  await expect(page.locator('#e2MoveSay')).toHaveText('Burpees: after Plank');
+  await expect(page.getByRole('button', { name: 'Move earlier' })).toBeFocused();
+  await page.getByRole('button', { name: 'Move earlier' }).click();
+  await page.getByRole('button', { name: 'Move earlier' }).click();
+  await expect.poll(() => stepNames(page)).toEqual(['Burpees', 'Warm-up', 'Plank', 'Push-ups']);
+  await expect(page.locator('#e2MoveSay')).toHaveText('Burpees: first');
+  // at the top, focus goes to Move later
+  await expect(page.getByRole('button', { name: 'Move later' })).toBeFocused();
+  await expect.poll(() => storedOrder(page)).toEqual(['Burpees', 'Warm-up', 'Plank', 'Push-ups']);
+  await bar.getByRole('button', { name: 'Done' }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.locator('#e2List .olitem.held')).toHaveCount(0);
+  await expect(page.locator('#e2List [data-k="b:b"]')).toBeFocused();
+});
+
+test('reduce motion: a lifted step and its slot move without sliding', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await moveRoutine(page);
+  await page.reload();
+  await openRoutine(page, 'Move');
+  const f = await finger(page),
+    p = await mid(page.locator('#e2List .olitem', { hasText: 'Plank' }));
+  await f.down(p.x, p.y);
+  await expect(page.locator('#e2List .olitem.drag')).toHaveCount(1);
+  await f.move(p.x, p.y + 30);
+  const moving = await page.evaluate(() =>
+    [...document.querySelectorAll('#e2List .olitem, #e2List .dslot')].map(
+      (e) => getComputedStyle(e).transitionDuration,
+    ),
+  );
+  expect(moving.every((d) => d.split(',').every((x) => parseFloat(x) === 0))).toBe(true);
+  await f.up();
+});
+
+test.describe('moving a step on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
+  test('a mouse drags a step right away, and a click still opens it', async ({ page }) => {
+    await moveRoutine(page);
+    await page.reload();
+    await openRoutine(page, 'Move');
+    await expect(page.locator('.olhint')).toHaveText('Click a step to open it, drag it to move it.');
+    const a = await mid(page.locator('#e2List .olitem', { hasText: 'Push-ups' })),
+      c = await mid(page.locator('#e2List .olitem', { hasText: 'Warm-up' }));
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    for (let y = a.y; y > c.b.y + 4; y -= 8) await page.mouse.move(a.x, y);
+    await page.mouse.up();
+    await expect.poll(() => stepNames(page)).toEqual(['Push-ups', 'Warm-up', 'Plank', 'Burpees']);
+    await expect(sheet(page)).not.toBeVisible();
+    await page.locator('#e2List .olitem', { hasText: 'Plank' }).locator('.olrow').first().click();
+    await expect(sheet(page)).toBeVisible();
+  });
+});
+
 // many short steps and rests (#240): 10 × (8 s, rest 4 s), then 4 min
 const shortRoutine = (page) =>
   page.evaluate(() => {

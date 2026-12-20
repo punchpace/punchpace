@@ -2847,6 +2847,15 @@ header {
     animation: none;
     outline: 2px solid var(--c);
   }
+  .olitem,
+  .olitem.drag.lift,
+  .dslot {
+    transition: none !important;
+  }
+  .olitem.flash {
+    animation: none;
+    outline: 2px solid var(--c);
+  }
 }
 #doneView h2 {
   margin: 0;
@@ -4223,6 +4232,84 @@ pre.report {
 }
 .olempty {
   margin: var(--space-3) var(--space-2);
+}
+/* press and hold a step to move it (issue 162, ui/drag.js): a step and its Rest after are one item. Lifted, it sits on
+   a raised fill with a shadow, outlined in the routine's colour as in the drawing; a dashed slot shows where it lands.
+   Held without dragging it stays lifted (.held) with the bar under the steps */
+#e2List {
+  position: relative;
+}
+#e2List.sorting {
+  touch-action: none;
+  user-select: none;
+}
+.olitem {
+  --c: var(--rc);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-radius: var(--radius-lg);
+  transition: transform var(--duration-base);
+}
+.olitem.drag,
+.olitem.held {
+  z-index: 5;
+  background: var(--surface-raised);
+  box-shadow:
+    0 0 0 2px var(--rc),
+    0 8px 24px var(--shadow);
+}
+.olitem.drag {
+  transition: none !important;
+}
+.olitem.drag.lift {
+  transition: transform var(--duration-base) ease-out !important;
+}
+.olitem.drag.cancel {
+  opacity: 0.55;
+}
+.olitem.flash {
+  animation: flash 1.3s ease-out;
+}
+#e2List .dslot {
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding-block: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  #e2List .olitem .olrow {
+    cursor: grab;
+  }
+  #e2List.sorting .olrow {
+    cursor: grabbing;
+  }
+}
+/* how to move a step, under the steps; 12 under them, as a hint under its group */
+.olhint {
+  margin: var(--space-3) var(--space-3) 0;
+}
+/* the bar of a lifted step: Moving Push-ups, ↑ ↓ and Done, kept in view at the bottom while the steps scroll */
+.e2move {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.e2move .grow {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .grow {
   flex: 1;

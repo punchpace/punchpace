@@ -25,6 +25,7 @@ const FILES = [
   'core/voice.js',
   'core/windows.js',
   'ui/actions.js',
+  'ui/drag.js',
   'ui/editor.js',
   'ui/errors.js',
   'ui/history.js',
