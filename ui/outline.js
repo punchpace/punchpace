@@ -19,6 +19,7 @@ import {
 import { addBlock, cur, ds, dur, durIn, durOut, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
 import { drawing, playing, pvNudge, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
+import { sortable } from './drag.js';
 import { COLORS, esc, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
 import { partsOn } from './views.js';
@@ -35,6 +36,7 @@ let OPENER = null; // where focus goes back to when the sheet closes
 /* a routine opens on its outline: Routine settings closed, nothing picked on the timeline */
 function edReset() {
   edit.classList.remove('more');
+  MOVING = null;
   SEL = -1;
   ZOOM = 1;
   pvReset();
@@ -107,6 +109,8 @@ function renderOutline() {
   const list = [];
   if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one above.</p>');
   cur.blocks.forEach((b) => {
+    // a step and its Rest after: one item, which press and hold moves as one (issue 162)
+    list.push(`<div class="olitem${b.id === MOVING ? ' held' : ''}" data-id="${b.id}">`);
     const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
     if (b.type === 'rest')
       list.push(
@@ -142,8 +146,17 @@ function renderOutline() {
           ` aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}"`,
         ),
       );
+    list.push('</div>');
   });
-  e2List.innerHTML = `<div class="olcard">${list.join('')}</div>`;
+  if (MOVING && !cur.blocks.some((b) => b.id === MOVING)) MOVING = null;
+  // how to move a step, under the steps while there are two or more to order (issue 162)
+  const hint =
+    cur.blocks.length > 1 && !MOVING
+      ? `<p class="olhint muted fs-sm">${matchMedia('(pointer: coarse)').matches ? 'Tap a step to open it, press and hold to move it.' : 'Click a step to open it, drag it to move it.'}</p>`
+      : '';
+  e2List.innerHTML = `<div class="olcard">${list.join('')}</div>${moveBar() || hint}`;
+  if (MOVING) e2List.classList.add('moving');
+  else e2List.classList.remove('moving');
   light();
   markNow(true);
   // the open step's summary line follows its changes
@@ -157,6 +170,100 @@ function renderOutline() {
   const cn = b && b.type === 'boxing' && document.getElementById(b.id + '-combos-n');
   if (cn) cn.textContent = `· ${SH.items(b, 'combos').length}`;
 }
+
+/* Press and hold a step to move it (issue 162, ui/drag.js; a mouse drags it right away), past one step at a time, its
+   Rest after with it. Each place it would land on is said for a screen reader. Held without dragging, it stays lifted
+   (MOVING) with a bar under the steps: ↑ and ↓ move it a place, Done (or Esc) puts it down. The Position line in its
+   sheet stays the keyboard way. */
+let MOVING = null; // the id of the step lifted with the bar
+const blockName = (b) => (b.type === 'rest' ? b.name || 'Rest' : b.name);
+// "Push-ups: after Plank": where a step is now, said for a screen reader
+function placeSay(id, ids = cur.blocks.map((b) => b.id)) {
+  const i = ids.indexOf(id),
+    by = (x) => cur.blocks.find((b) => b.id === x),
+    me = by(id);
+  if (!me) return;
+  e2MoveSay.textContent = `${blockName(me)}: ${i > 0 ? `after ${blockName(by(ids[i - 1]))}` : 'first'}`;
+}
+function moveBar() {
+  const i = cur.blocks.findIndex((b) => b.id === MOVING);
+  if (i < 0) return '';
+  const b = cur.blocks[i];
+  return `<div class="e2move" role="group" aria-labelledby="e2MoveT"><span id="e2MoveT" class="grow">Moving <b>${esc(blockName(b))}</b></span><div class="shmvs"><button type="button" id="e2MoveUp" class="shmv" aria-label="Move earlier" ${i <= 0 ? 'disabled' : ''} ${does('click:e2MoveBy', -1)}>${svgi('up', 20)}</button><button type="button" id="e2MoveDown" class="shmv" aria-label="Move later" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:e2MoveBy', 1)}>${svgi('down', 20)}</button></div><button type="button" id="e2MoveOk" class="primary" ${does('click:e2MoveDone')}>Done</button></div>`;
+}
+/* ↑ or ↓ on the bar: a place earlier or later; focus stays on the button, or goes to the other one at the top or the
+   bottom */
+function e2MoveBy(d) {
+  const i = cur.blocks.findIndex((b) => b.id === MOVING),
+    j = i + d;
+  if (i < 0 || j < 0 || j >= cur.blocks.length) return;
+  const [m] = cur.blocks.splice(i, 1);
+  cur.blocks.splice(j, 0, m);
+  renderBlocks();
+  placeSay(MOVING);
+  const f = document.getElementById(d < 0 ? 'e2MoveUp' : 'e2MoveDown');
+  (f && !f.disabled ? f : document.getElementById(d < 0 ? 'e2MoveDown' : 'e2MoveUp')).focus();
+  const it = e2List.querySelector(`.olitem[data-id="${MOVING}"]`);
+  if (it) it.scrollIntoView({ block: 'nearest' });
+}
+// Done: put it down, focus on its row
+function e2MoveDone() {
+  const id = MOVING;
+  MOVING = null;
+  renderOutline();
+  e2MoveSay.textContent = '';
+  const r = id && e2List.querySelector(`[data-k="b:${id}"]`);
+  if (r) r.focus();
+}
+e2List.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && MOVING) {
+    e.preventDefault();
+    e2MoveDone();
+  }
+});
+sortable(e2List, {
+  item: '.olitem',
+  ok: () => !!cur && cur.blocks.length > 1 && !edit.classList.contains('ro'),
+  lifted: (it) => {
+    if (MOVING && MOVING !== it.dataset.id) {
+      MOVING = null;
+      e2List.querySelector('.e2move')?.remove();
+      e2List.classList.remove('moving');
+    }
+    placeSay(it.dataset.id);
+  },
+  over: (it, to) => {
+    const ids = cur.blocks.map((b) => b.id),
+      from = ids.indexOf(it.dataset.id);
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    placeSay(it.dataset.id, ids);
+  },
+  drop: (it, from, to) => {
+    const [m] = cur.blocks.splice(from, 1);
+    cur.blocks.splice(to, 0, m);
+  },
+  settled: (it, moved) => {
+    const id = it.dataset.id;
+    MOVING = null;
+    if (moved) renderBlocks();
+    else renderOutline();
+    placeSay(id);
+    const r = e2List.querySelector(`.olitem[data-id="${id}"]`);
+    if (r && moved) {
+      r.classList.add('flash');
+      setTimeout(() => r.classList.remove('flash'), 1300);
+    }
+  },
+  // held still and let go: it stays lifted, with the bar
+  still: (it) => {
+    MOVING = it.dataset.id;
+    renderOutline();
+    placeSay(MOVING);
+    const f = document.getElementById('e2MoveOk');
+    if (f) f.focus({ preventScroll: true });
+    return true;
+  },
+});
 
 /* the timeline (Focus board): every part a tile as long as it runs (a part without a fixed length a short striped one),
    its name and time on it, under a ruler, with the preview's playhead. A short part is drawn at least TL_MIN wide, so
@@ -519,6 +626,7 @@ function roundFields(label) {
   );
 }
 function openSheet(kind, x, opener) {
+  MOVING = null;
   SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null };
   // the preview shows it, unless it is playing or the playhead is on it already (a tap on the timeline put it there)
   const k = openKey(),
@@ -921,4 +1029,6 @@ export {
   e2HoldSet,
   e2Del,
   e2UndoIt,
+  e2MoveBy,
+  e2MoveDone,
 };

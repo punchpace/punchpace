@@ -41,7 +41,7 @@ import { homeSide, openWeek, renderWeek } from './week.js';
 import { NEWER, esc, nsTag, rc, svgi, toast } from './html.js';
 import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
-import { buzz } from './sound.js';
+import { sortable } from './drag.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
 import { banner, liveElsewhere, scheduleSync } from './sync.js';
 let ROUTING = false;
@@ -630,152 +630,25 @@ function moveKey(e) {
   flashRow(m);
 }
 
-/* press and hold to move (issue 207), only in Your order: a row held still for a moment lifts and follows the finger; a
-   dashed slot shows where it will land. Moving before then scrolls the page as usual. A mouse or pen doesn't scroll by
-   dragging, so with one a row lifts as soon as it moves (issue 271): people drag right away, without waiting. On drop the
-   row settles into the slot and flashes. Dragged above or below the list: nothing moves. */
-const HOLD = 400;
-let dragBusy = false,
-  quiet = 0;
+/* press and hold to move (issue 207), only in Your order (ui/drag.js): on drop the routines take their new order, and
+   the row flashes once the list is drawn again */
 function initDrag() {
   const list = document.getElementById('rlist');
   list.addEventListener('keydown', moveKey);
-  // on window, so it comes before the actions (ui/actions.js listens on document)
-  addEventListener(
-    'click',
-    (e) => {
-      if (Date.now() < quiet) (e.stopPropagation(), e.preventDefault());
+  sortable(list, {
+    item: '.rcard',
+    ok: () => list.classList.contains('movable'),
+    skip: (t) => !!t.closest('.tg'),
+    drop: (card, from, to) => {
+      const ids = [...list.querySelectorAll('.rcard')].map((c) => /** @type {HTMLElement} */ (c).dataset.id);
+      const [m] = ids.splice(from, 1);
+      ids.splice(to, 0, m);
+      reorder(ids);
     },
-    true,
-  );
-  list.addEventListener('contextmenu', (e) => {
-    if (list.classList.contains('movable')) e.preventDefault();
-  }); // a long press on a phone would open the menu
-  list.addEventListener('pointerdown', (e) => {
-    const card = e.target.closest('.rcard');
-    if (!card || e.target.closest('.tg') || dragBusy || !list.classList.contains('movable') || e.button > 0) return;
-    const id = card.dataset.id,
-      pid = e.pointerId,
-      sx0 = e.clientX,
-      sy0 = e.clientY,
-      y0 = scrollY;
-    let st = null,
-      cy = e.clientY,
-      raf = 0;
-    const timer = setTimeout(() => start(), HOLD);
-    // while a row is held, the page doesn't scroll under the finger
-    const noScroll = (ev) => st && ev.cancelable && ev.preventDefault();
-    const start = () => {
-      try {
-        list.setPointerCapture(pid);
-      } catch (_) {}
-      document.addEventListener('touchmove', noScroll, { passive: false });
-      list.classList.add('sorting');
-      buzz(15);
-      const cards = [...list.querySelectorAll('.rcard')],
-        from = cards.indexOf(card);
-      const box = cards.map((c) => {
-        const b = c.getBoundingClientRect();
-        return { top: b.top + scrollY, h: b.height };
-      });
-      const sz = box[1] ? box[1].top - box[0].top : box[0].h,
-        lt = list.getBoundingClientRect().top + scrollY;
-      const slot = document.createElement('div');
-      slot.className = 'dslot';
-      slot.style.cssText = `top:${box[from].top - lt}px;height:${box[from].h}px`;
-      list.prepend(slot);
-      card.classList.add('drag', 'lift');
-      setTimeout(() => card.classList.remove('lift'), 160);
-      st = { cards, card, from, to: from, box, sz, slot, lt, off: sy0 + y0 - (box[from].top + box[from].h / 2) };
-      place();
-    }; // keeps the spot where it was grabbed under the finger
-    const place = () => {
-      const { cards, card, from, box, sz } = st,
-        n = cards.length,
-        c = cy + scrollY - st.off; // centre of the dragged row, page coordinates
-      card.style.transform = `translateY(${c - (box[from].top + box[from].h / 2)}px)`;
-      const fy = cy + scrollY,
-        out = fy < box[0].top - 24 || fy > box[n - 1].top + box[n - 1].h + 24;
-      let to = from;
-      if (!out) {
-        for (let k = from + 1; k < n; k++) if (c > box[k].top + box[k].h / 2) to = k;
-        for (let k = from - 1; k >= 0; k--) if (c < box[k].top + box[k].h / 2) to = k;
-      }
-      st.to = to;
-      card.classList.toggle('cancel', out);
-      st.slot.classList.toggle('same', to === from);
-      st.slot.style.top = box[to].top - st.lt + 'px';
-      cards.forEach((x, k) => {
-        if (x === card) return;
-        const sh = from < to && k > from && k <= to ? -sz : from > to && k >= to && k < from ? sz : 0;
-        x.style.transform = sh ? `translateY(${sh}px)` : '';
-      });
-    };
-    const edge = () => {
-      raf = 0;
-      if (!st) return;
-      const v =
-        cy < 70 ? -Math.ceil((70 - cy) / 6) : cy > innerHeight - 70 ? Math.ceil((cy - innerHeight + 70) / 6) : 0;
-      if (v) {
-        const y = scrollY;
-        scrollBy(0, v);
-        if (scrollY !== y) place();
-        raf = requestAnimationFrame(edge);
-      }
-    };
-    const move = (ev) => {
-      if (ev.pointerId !== pid) return;
-      cy = ev.clientY;
-      if (!st) {
-        if (Math.hypot(ev.clientX - sx0, cy - sy0) <= 8) return;
-        if (e.pointerType === 'touch') return end(); // moved before the hold: a scroll, not a move
-        clearTimeout(timer);
-        start(); // a mouse or pen dragging: a move straight away
-      }
-      place();
-      if (!raf) raf = requestAnimationFrame(edge);
-    };
-    const end = () => {
-      clearTimeout(timer);
-      list.removeEventListener('pointermove', move);
-      list.removeEventListener('pointerup', up);
-      list.removeEventListener('pointercancel', up);
-      document.removeEventListener('touchmove', noScroll);
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
-    const up = (ev) => {
-      if (ev.pointerId !== pid) return;
-      end();
-      if (!st) return;
-      quiet = Date.now() + 400; // the release after a move is not a tap: the row's name would open the editor
-      const { cards, from, to, box } = st;
-      st = null;
-      if (to !== from) {
-        const ids = cards.map((c) => c.dataset.id);
-        const [m] = ids.splice(from, 1);
-        ids.splice(to, 0, m);
-        reorder(ids);
-      }
-      // settle into the slot so it is clear where it went; unchanged: it just slides back, no highlight
-      dragBusy = true;
-      card.classList.remove('cancel');
-      card.classList.add('lift');
-      if (to !== from) {
-        card.classList.add('landed');
-        buzz(10);
-      }
-      card.style.transform = `translateY(${box[to].top - box[from].top}px)`;
-      setTimeout(() => {
-        dragBusy = false;
-        list.classList.remove('sorting');
-        renderList();
-        if (to !== from) flashRow(id);
-      }, 550);
-    };
-    list.addEventListener('pointermove', move);
-    list.addEventListener('pointerup', up);
-    list.addEventListener('pointercancel', up);
+    settled: (card, moved) => {
+      renderList();
+      if (moved) flashRow(card.dataset.id);
+    },
   });
 }
 export {
