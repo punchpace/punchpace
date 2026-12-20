@@ -1,5 +1,7 @@
 /* Week view (Focus, issue 190): a week as one list of days, Monday to Sunday. This week marks today (open) and greys
-   the days ahead; ‹ › step back to earlier weeks, which show only what was done (weekDays says why). A day shows a dot
+   the days ahead; ‹ › step back to earlier weeks, which show only what was done (weekDays says why), and one week
+   ahead: next week as planned (issue 320), each routine on its set days, as if they stay the same (adding or skipping
+   a routine is only ever for today, so nothing else can be planned there yet). A day shows a dot
    per routine in its colour (filled: done, empty: not done) and its counts in words; open, it lists the routines. A
    legend at the bottom names the colours. What each day holds comes from weekDays in core/schedule.js. */
 import { does } from './actions.js';
@@ -19,16 +21,16 @@ const opened = {};
 function wkDay(el, key) {
   opened[key] = el.open;
 }
-// which week is shown: 0 this week, -1 last week, …; opening the view starts at this week
+// which week is shown: 0 this week, -1 last week, …, 1 next week; opening the view starts at this week
 let shift = 0;
 function openWeek() {
   shift = 0;
   renderWeek();
   show('week');
 }
-// ‹ and ›: a week back or forward, never past this week or before the first workout
+// ‹ and ›: a week back or forward, never past next week or before the first workout
 function wkWeek(step) {
-  shift = Math.min(0, shift + step);
+  shift = Math.min(1, shift + step);
   renderWeek();
 }
 function renderWeek() {
@@ -38,17 +40,18 @@ function renderWeek() {
     active = R.filter((r) => !r.archived),
     byId = Object.fromEntries(active.map((r) => [r.id, r])),
     days = weekDays(active, H, today, start);
-  weekTitle.textContent = shift === 0 ? 'This week' : shift === -1 ? 'Last week' : `${-shift} weeks ago`;
+  weekTitle.textContent =
+    shift === 1 ? 'Next week' : shift === 0 ? 'This week' : shift === -1 ? 'Last week' : `${-shift} weeks ago`;
   // the dates and streak from the content's left edge, ‹ and › together at its right edge
   weekSub.innerHTML =
     `<span>${weekLine(start, today)}</span>` +
     `<button class="ghost wstep prev" ${does('click:wkWeek', -1)} aria-label="Earlier week"${start <= first ? ' disabled' : ''}>${svgi('right', 20)}</button>` +
-    `<button class="ghost wstep" ${does('click:wkWeek', 1)} aria-label="Later week"${shift === 0 ? ' disabled' : ''}>${svgi('right', 20)}</button>`;
+    `<button class="ghost wstep" ${does('click:wkWeek', 1)} aria-label="Later week"${shift === 1 ? ' disabled' : ''}>${svgi('right', 20)}</button>`;
   weekBody.innerHTML =
-    `<div class="wdays">${days.map((d) => dayRow(d, byId)).join('')}</div>` + legend(active, days, shift === 0);
+    `<div class="wdays">${days.map((d) => dayRow(d, byId)).join('')}</div>` + legend(active, days, shift);
 }
 
-// "16 – 22 Nov", both months when the week spans two; this week adds the streak. Short month names, so it fits on one
+// "16 – 22 Nov", both months when the week spans two; this week adds the streak, next week says it is as planned. Short month names, so it fits on one
 // line beside ‹ › on a phone
 function weekLine(start, today) {
   const from = kd(start),
@@ -59,6 +62,7 @@ function weekLine(start, today) {
         ? `${from.getDate()} – ${to.getDate()} ${month(to)}`
         : `${from.getDate()} ${month(from)} – ${to.getDate()} ${month(to)}`,
     streak = start === weekStart(today) ? streakOf(H).cur : 0;
+  if (start > weekStart(today)) return `${range} · as planned`;
   return range + (streak ? ` · streak ${streak} day${streak > 1 ? 's' : ''}` : '');
 }
 
@@ -118,8 +122,8 @@ function itemRow(item, r) {
 }
 
 // the routines of the week, one per line in their colours, then what a filled and an empty dot mean (an earlier week
-// shows only done ones, so only Done)
-function legend(active, days, thisWeek) {
+// shows only done ones, so only Done; next week none are, so only Planned). shift: 0 this week, 1 next, below 0 earlier
+function legend(active, days, shift) {
   const seen = new Map();
   days.forEach((d) => d.items.forEach((x) => seen.set(x.rid, x)));
   const byId = Object.fromEntries(active.map((r) => [r.id, r])),
@@ -128,14 +132,15 @@ function legend(active, days, thisWeek) {
       ...[...seen.values()].filter((x) => !byId[x.rid]).map((x) => look(x, byId)),
     ];
   if (!routines.length)
-    return thisWeek
-      ? '<p class="muted wempty">No routines planned this week. Set a routine’s days in its settings.</p>'
+    return shift >= 0
+      ? `<p class="muted wempty">No routines planned ${shift ? 'next' : 'this'} week. Set a routine’s days in its settings.</p>`
       : '<p class="muted wempty">No workouts this week.</p>';
   return (
     '<div class="wlegend">' +
     `<ul class="wlnames">${routines.map((r) => `<li>${dot(r, true)}<span class="ell" title="${esc(r.name)}">${esc(r.name)}</span></li>`).join('')}</ul>` +
-    '<ul class="wlkey"><li><i class="wdot on key"></i>Done</li>' +
-    (thisWeek ? '<li><i class="wdot key"></i>Not done</li>' : '') +
+    '<ul class="wlkey">' +
+    (shift > 0 ? '<li><i class="wdot key"></i>Planned</li>' : '<li><i class="wdot on key"></i>Done</li>') +
+    (shift === 0 ? '<li><i class="wdot key"></i>Not done</li>' : '') +
     '</ul></div>'
   );
 }

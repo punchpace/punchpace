@@ -35,7 +35,7 @@ It opens every screen and fails on:
 - a text button that differs from its kind (size, weight, padding, radius, height, fill), or a row of buttons not `--button-row-gap` apart;
 - a flash or pop under reduce motion.
 
-With workouts in storage it opens a day of the week and a workout in History by keyboard and checks both screens again.
+With workouts in storage it opens a day of the week and a workout in History by keyboard and checks both screens again, and steps to next week as planned (#320: no streak, nothing done, no further) and back.
 It checks that Home's rows show only their length, lined up (#258), that Up next's name breaks only between words in at most two lines from 320px to a computer, with the text at 100% and 200% (#273), that This week's days have the colours of their squares in the 12 weeks (#251), and that on a computer a routine on the Routines page moves with a mouse drag, without a hold (#271).
 It makes a routine, puts it on today and moves it on the Routines page (Alt+arrow), starts and stops it with only the keyboard (focus moves to each view's heading and back to where you left home), and checks the run screen announces each step (`#runSay`) when the voice coach is off.
 On a step that waits for a tap it checks the main button says Continue (whole, beside the bar) and moves on, the hint, and the `~1:00` of a tap step's estimate as the number and in what comes next, light and dark (#290).

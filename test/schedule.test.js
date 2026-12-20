@@ -244,6 +244,47 @@ describe('weekDays: this week, day by day', () => {
     expect(weekDays([], [], today).every((x) => !x.doneOnly)).toBe(true);
   });
 
+  it('next week (#320): each routine on its set days, all ahead and open; today’s skip or add stays with today', () => {
+    const days = weekDays(
+      [
+        { ...mobility, skip: [today] },
+        { ...boxing, add: [today] },
+        { ...stretch, nolog: true },
+      ],
+      [w('mob', 19, 7)],
+      today,
+      '2026-11-23',
+    );
+    expect(days.map((x) => x.key)).toEqual([23, 24, 25, 26, 27, 28, 29].map((d) => `2026-11-${d}`));
+    expect(days.every((x) => x.when === 'ahead' && !x.doneOnly)).toBe(true);
+    expect(days.map((x) => x.items.map((i) => [i.rid, i.state]))).toEqual([
+      [['mob', 'open']],
+      [
+        ['mob', 'open'],
+        ['box', 'open'],
+      ],
+      [['mob', 'open']],
+      [
+        ['mob', 'open'],
+        ['box', 'open'],
+        ['str', 'nolog'],
+      ],
+      [['mob', 'open']],
+      [],
+      [],
+    ]);
+    expect(days.every((x) => x.items.every((i) => !i.added))).toBe(true);
+    expect(days.map(dayLine)).toEqual([
+      '1 planned',
+      '2 planned',
+      '1 planned',
+      '2 planned',
+      '1 planned',
+      'Rest day',
+      'Rest day',
+    ]);
+  });
+
   it('a skipped routine done anyway counts as done', () => {
     const thu = day(weekDays([{ ...boxing, skip: [today] }], [w('box', 19)], today), today);
     expect(thu.items[0].state).toBe('done');
