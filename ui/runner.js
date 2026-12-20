@@ -1,6 +1,6 @@
 /* The run screen: plays a workout with the timer engine (core/engine.js), shows it, and keeps it in sync across devices. */
 import { does } from './actions.js';
-import { advance, boxStr, comboGap, drawCombo, guidedAt, secondCues, unbox } from '../core/engine.js';
+import { advance, boxStr, comboGap, drawCombo, guidedAt, unbox } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
 import { isCopy, playsHere, restoreAs, runWhere } from '../core/windows.js';
 import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft, waitEst } from '../core/steps.js';
@@ -16,18 +16,19 @@ import {
   UTT,
   ac,
   beep,
-  bell,
   bgOff,
   buzz,
   cSay,
-  cdn,
   comboTones,
+  countSound,
+  doneSound,
+  enterSound,
   fitRate,
   hush,
   muted,
   ph,
   say,
-  sayDur,
+  secondSound,
   silentHere,
   waitTx,
 } from './sound.js';
@@ -704,27 +705,9 @@ function enter(i, at, quiet) {
   if (!quiet) {
     // announcements
     if (s.seq) showCall(s.label); // flash: the same step twice in a row still shows a new one
-    if (s.type === 'wait') {
-      if (!bg) beep(784, 0.2);
-      buzz([80, 60, 80]);
-      say(waitTx(s));
-    } else if (s.kind === 'work') {
-      if (!bg) beep(1046, 0.25, 'square', 0.6);
-      buzz([120]);
-      say(
-        s.type === 'reps'
-          ? `${s.label}. ${s.reps} ${ph('reps')}`
-          : s.boxing
-            ? `${s.label}. ${ph('fight')}`
-            : s.q
-              ? ''
-              : s.cue || s.label,
-      );
-    } else if (s.kind === 'rest') {
-      if (!bg) bell();
-      buzz([80, 60, 80]);
-      say(`${ph(s.label)}. ${sayDur(s.dur)}`);
-    } else say(`${X.r.name}. ${ph('Get ready')}`);
+    enterSound(s, X.r.name, bg);
+    if (s.type === 'wait' || s.kind === 'rest') buzz([80, 60, 80]);
+    else if (s.kind === 'work') buzz([120]);
   }
   if (mine()) pushRun();
   render();
@@ -759,9 +742,8 @@ function finish(end, late = 0, remote) {
   bgOff();
   hush();
   if (late < 2000) {
-    if (!bgd) bell();
+    doneSound(bgd);
     buzz([200, 100, 200, 100, 400]);
-    say(ph('done'));
   }
   if (X.wl) X.wl.release().catch(() => {});
   const tot = X.steps.filter((s) => s.type === 'reps').reduce((a, s) => a + s.reps, 0),
@@ -1001,15 +983,7 @@ function tick() {
     const sec = Math.ceil(left);
     if (sec !== X.lastSec) {
       X.lastSec = sec;
-      const q = secondCues(s, sec, cdn(s));
-      if (q.beep) {
-        beep(q.beep, 0.12);
-        if (q.count) say(String(sec), true, true);
-      }
-      if (q.halfway) say(ph('halfway'), false);
-      if (q.ten) {
-        say(ph('ten'), false);
-      }
+      secondSound(s, sec);
     }
     if (s.boxing && mine() && t >= X.nc && left > 1.5) boxCall(s, t);
   } else if (s.mode === 'guided') {
@@ -1023,13 +997,8 @@ function tick() {
 }
 function countFx(rep, c, s) {
   // rep 0-based, c 0-based
-  const first = c === 0;
-  beep(first ? 1175 : 740, first ? 0.12 : 0.06, first ? 'square' : 'sine', first ? 0.7 : 0.5);
-  if (first) buzz(40);
-  const lbl = s.cues[c],
-    sp = s.mode === 'guided' ? cSay(s) : SV().speakCounts;
-  if (sp === 'every') say(lbl || (s.counts > 1 ? String(c + 1) : String(rep + 1)), true, true);
-  else if (sp === 'reps' && first) say(String(rep + 1), true, true);
+  countSound(rep, c, s);
+  if (c === 0) buzz(40);
   big.classList.remove('flash');
   void big.offsetWidth;
   big.classList.add('flash');

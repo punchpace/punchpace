@@ -36,4 +36,4 @@ If you can't keep up, or always wait for the count, the pace is wrong; or use **
 ## Check it before you start
 
 - The timeline shows every step to scale: a step that looks far too long or short probably is.
-- The preview shows what you'll see at any moment; **Hear one** plays a boxing combo.
+- The preview shows what you'll see at any moment, and with its speaker on plays the beeps and voice too; **Hear one** plays a boxing combo.

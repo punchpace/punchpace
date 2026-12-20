@@ -1,4 +1,4 @@
-/* The editor's main screen (issue 152, the only editor since 191; the Focus layout since 151): a silent preview, the
+/* The editor's main screen (issue 152, the only editor since 191; the Focus layout since 151): a preview, the
    routine as tiles on a timeline drawn to scale, and as a flat outline. It writes the routine through the fields
    ui/editor.js reads (readHead): the routine settings are in Routine settings, the rest in a hidden holder (#edFields),
    and a step opens in a sheet, or in the panel beside the outline on a wide screen. */

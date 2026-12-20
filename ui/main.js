@@ -122,7 +122,7 @@ import {
   toggleArch,
 } from './views.js';
 import { openWeek, wkDay, wkWeek } from './week.js';
-import { pvToggle } from './preview.js';
+import { pvSound, pvToggle } from './preview.js';
 import {
   SHEET_ACTS,
   closeSheet,
@@ -167,6 +167,7 @@ plainActs({
   e2Del,
   e2UndoIt,
   pvToggle,
+  pvSound,
   tlZoom,
   tlScale,
   edSheetClose: closeSheet,

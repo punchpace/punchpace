@@ -9,7 +9,7 @@ The steps together make one **round**; a routine can repeat them for as many rou
 Before the first step there's **Get ready**, and between rounds there can be a **rest**.
 
 PunchPace turns the steps into what you hear: counts, cues, combos and beeps.
-The editor's timeline shows them to scale, and its preview shows what each moment will look like.
+The editor's timeline shows them to scale, and its preview shows what each moment will look like; with its speaker on, you also hear it as a workout would sound on that device.
 
 ## Which step?
 
