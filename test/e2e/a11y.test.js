@@ -1852,7 +1852,21 @@ test('week and history with workouts: open by keyboard, tap areas, contrast and 
   await expect(today).toHaveAttribute('open', '');
   await check(page, '#week');
   expect.soft(await spacingProblems(page, '#week'), 'gaps in #week').toEqual([]);
-  // a step back shows last week, only what was done; forward again, and no further than this week
+  // a step forward shows next week as planned (#320): no streak, nothing done, and no further than that
+  await page.getByRole('button', { name: 'Later week' }).click();
+  await expect(page.locator('#weekTitle')).toHaveText('Next week');
+  await expect(page.locator('#weekSub')).toContainText('as planned');
+  await expect(page.locator('#weekSub')).not.toContainText('streak');
+  await expect(page.locator('#week .wday.today')).toHaveCount(0);
+  await expect(page.locator('#week .wdays .wdot.on')).toHaveCount(0);
+  await expect(page.locator('#week .wline').filter({ hasText: /done|missed|of/ })).toHaveCount(0);
+  await expect(page.locator('#week .wline').filter({ hasText: 'planned' }).first()).toBeVisible();
+  await expect(page.locator('#week .wlkey')).toHaveText('Planned');
+  await expect(page.getByRole('button', { name: 'Later week' })).toBeDisabled();
+  await check(page, '#week');
+  await page.getByRole('button', { name: 'Earlier week' }).click();
+  await expect(page.locator('#weekTitle')).toHaveText('This week');
+  // a step back shows last week, only what was done; forward again to this week
   await page.getByRole('button', { name: 'Earlier week' }).click();
   await expect(page.locator('#weekTitle')).toHaveText('Last week');
   await expect(page.locator('#week .wline').filter({ hasText: /planned|missed/ })).toHaveCount(0);
@@ -1860,7 +1874,6 @@ test('week and history with workouts: open by keyboard, tap areas, contrast and 
   await check(page, '#week');
   await page.getByRole('button', { name: 'Later week' }).click();
   await expect(page.locator('#weekTitle')).toHaveText('This week');
-  await expect(page.getByRole('button', { name: 'Later week' })).toBeDisabled();
   await page.locator('#week').getByTitle('Back').click();
 
   await page.getByRole('button', { name: 'History' }).click();
