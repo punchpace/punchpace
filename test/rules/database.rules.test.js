@@ -175,7 +175,19 @@ describe('signed in', () => {
     };
     const [[k, v]] = Object.entries(itemsOf({ routines: [r] })).filter(([k]) => k.startsWith('r/'));
     expect(await write(`users/alice/v2/routines/${k.slice(2)}`, 'alice', { ...v, m: 70 })).toBe(200);
-    expect(JSON.parse((await stored('users/alice/v2/routines/est1')).d)).toMatchObject({ cv: 4, holdEst: 20 });
+    expect(JSON.parse((await stored('users/alice/v2/routines/est1')).d)).toMatchObject({ cv: CV, holdEst: 20 });
+  });
+
+  it('can store a routine with sets (cv 5, issue 158): the steps in them travel inside the routine', async () => {
+    const [p] = PRESETS();
+    const set = { id: 's', type: 'set', name: '', count: 3, rest: 60, blocks: [{ id: 'b', type: 'timed', work: 30 }] };
+    const r = { ...p, id: 'set1', cv: CV, blocks: [set] };
+    const [[k, v]] = Object.entries(itemsOf({ routines: [r] })).filter(([k]) => k.startsWith('r/'));
+    expect(await write(`users/alice/v2/routines/${k.slice(2)}`, 'alice', { ...v, m: 71 })).toBe(200);
+    expect(JSON.parse((await stored('users/alice/v2/routines/set1')).d).blocks[0]).toMatchObject({
+      type: 'set',
+      count: 3,
+    });
   });
 
   it('can write a run that is paused, stopped or done, as runDoc in ui/runner.js writes it', async () => {
