@@ -7,19 +7,24 @@ import { bDur, hasEstimate, holdLen, holdMode, inRound, seqSteps } from './routi
 /** @typedef {import('./routine.js').Routine} Routine */
 /** @typedef {import('./routine.js').Block} Block */
 /**
- * One part of the timeline. kind: prep (get ready), work (a step), rest (a Rest block, or a step's Rest after: then
- * after is that step's id), round (rest between rounds), wait (waits for a tap: Continue in the routine's settings).
+ * One part of the timeline. kind: prep (get ready), work (a step), rest (a timed rest, a step's Rest after: then after
+ * is that step's id, or the rest between a set's sets: then sid is the set's), round (rest between rounds), wait (waits
+ * for a tap: Continue in the routine's settings). In a set (issue 158), set is which time through it, sets how many
+ * times it plays and sid its id.
  * dur: s. est: dur is or includes an estimate of a step that waits for a tap (a wait, reps counted by tapping, a line
  * of a sequence: issues 248, 249).
  * @typedef {object} Part
  * @property {'prep' | 'work' | 'rest' | 'round' | 'wait'} kind
  * @property {number} round 1-based
  * @property {string} label
- * @property {string} [bid] the block it shows (work, and a Rest block)
+ * @property {string} [bid] the block it shows (work, and a timed rest)
  * @property {string} [after] a Rest after: the block it follows
  * @property {number} start s from the start
  * @property {number} dur
  * @property {boolean} [est]
+ * @property {number} [set]
+ * @property {number} [sets]
+ * @property {string} [sid]
  */
 
 /**
@@ -42,13 +47,14 @@ function timeline(r) {
   for (let k = 1; k <= n; k++) {
     const last = k === n;
     const bl = r.blocks.filter((b) => inRound(b, k === 1, last));
-    bl.forEach((b, bi) => {
-      if (b.type === 'rest') P({ kind: 'rest', round: k, label: b.name || 'Rest', bid: b.id, dur: +b.work || 0 });
+    const step = (/** @type {Block} */ b, /** @type {object} */ inSet) => {
+      if (b.type === 'timed' && b.kind === 'rest')
+        P({ kind: 'rest', round: k, label: b.name || 'Rest', bid: b.id, dur: +b.work || 0, ...inSet });
       else {
         // Continue: every block waits for a tap before each work step but the first; a sequence that starts with its
         // own tap needs only that one (build() drops a wait that comes right before another).
         if (hm === 'blocks' && held && !startsWithTap(b))
-          P({ kind: 'wait', round: k, label: k !== held ? 'Next round' : 'Next block', ...wait });
+          P({ kind: 'wait', round: k, label: k !== held ? 'Next round' : 'Next block', ...wait, ...inSet });
         held = k;
         P({
           kind: 'work',
@@ -57,9 +63,26 @@ function timeline(r) {
           bid: b.id,
           dur: bDur(b, r),
           ...(hasEstimate(b) ? { est: true } : {}),
+          ...inSet,
         });
       }
-      if (b.restAfter > 0 && b.type !== 'rest' && !(last && bi === bl.length - 1))
+    };
+    bl.forEach((b, bi) => {
+      if (b.type === 'set') {
+        const L = b.blocks || [],
+          c = Math.max(1, b.count | 0);
+        for (let j = 1; j <= c; j++) {
+          const inSet = { set: j, sets: c, sid: b.id };
+          L.forEach((x, xi) => {
+            step(x, inSet);
+            if (x.restAfter > 0 && xi < L.length - 1)
+              P({ kind: 'rest', round: k, label: 'Rest', after: x.id, dur: x.restAfter, ...inSet });
+          });
+          if (j < c && b.rest > 0)
+            P({ kind: 'rest', round: k, label: 'Rest between sets', dur: b.rest, set: j, sets: c, sid: b.id });
+        }
+      } else step(b, {});
+      if (b.restAfter > 0 && !(last && bi === bl.length - 1))
         P({ kind: 'rest', round: k, label: 'Rest', after: b.id, dur: b.restAfter });
     });
     if (!last && r.rest > 0) P({ kind: 'round', round: k, label: 'Rest between rounds', dur: r.rest });
@@ -70,7 +93,8 @@ function timeline(r) {
 }
 
 // A sequence whose first line waits for a tap: a Continue wait right before it would ask for two taps in a row
-const startsWithTap = (/** @type {Block} */ b) => !!b && b.type === 'seq' && !!(seqSteps(b)[0] || {}).tap;
+const startsWithTap = (/** @type {Block} */ b) =>
+  !!b && (b.type === 'set' ? startsWithTap((b.blocks || [])[0]) : b.type === 'seq' && !!(seqSteps(b)[0] || {}).tap);
 
 /**
  * The timeline's totals: the time with a fixed or estimated length (est: some of it estimated), and how many parts

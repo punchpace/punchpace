@@ -7,7 +7,7 @@
   "required": ["id", "name", "rounds", "rest", "prep", "blocks", "cv"],
   "additionalProperties": false,
   "properties": {
-    "cv": { "description": "Format version.", "const": 4 },
+    "cv": { "description": "Format version.", "const": 5 },
     "id": { "type": "string", "minLength": 1, "description": "Unique per account. Presets use p-<name>." },
     "name": { "type": "string", "minLength": 1 },
     "icon": {
@@ -67,7 +67,11 @@
     "streak": { "const": false, "description": "false: logged, but not counted for streaks." },
     "snd": { "$ref": "#/$defs/sound" },
     "upd": { "type": "number", "description": "Last change (ms since 1970); sync keeps the newest copy." },
-    "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+    "blocks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/block" },
+      "description": "The steps, in order, and sets of steps (type set, since cv 5)."
+    }
   },
   "$defs": {
     "dates": { "type": "array", "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } },
@@ -100,8 +104,8 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "description": "Unique within the routine." },
         "type": {
-          "enum": ["reps", "timed", "boxing", "seq", "rest"],
-          "description": "reps: counted repetitions · timed: work for a time · boxing: called combos · seq: steps in order · rest."
+          "enum": ["reps", "timed", "boxing", "seq", "set"],
+          "description": "reps: counted repetitions · timed: work (or a rest) for a time · boxing: called combos · seq: steps in order · set: steps of its own, played count times (since cv 5; before it, rest was a type of its own)."
         },
         "name": { "type": "string" },
         "firstOnly": { "type": "boolean", "description": "Only in the first round (warm-up)." },
@@ -110,7 +114,7 @@
         "work": {
           "type": "number",
           "minimum": 0,
-          "description": "timed, boxing, rest: duration · seq: time per step."
+          "description": "timed, boxing: duration · seq: time per step."
         },
         "tempo": {
           "type": "number",
@@ -148,6 +152,26 @@
         "steps": {
           "type": "string",
           "description": "seq: one step per line; @6, @1:30 or @tap at the end gives a step its own time or waits for a tap."
+        },
+        "kind": {
+          "enum": ["work", "rest"],
+          "description": "timed: rest is shown and played as a rest. Absent: work. Since cv 5."
+        },
+        "count": { "type": "integer", "minimum": 1, "description": "set: how many times its steps play. Since cv 5." },
+        "rest": {
+          "type": "number",
+          "minimum": 0,
+          "description": "set: rest between its sets, none after the last. Since cv 5."
+        },
+        "blocks": {
+          "type": "array",
+          "description": "set: its steps, in order; a set holds no sets. A Rest after on its last step is not played: the rest between sets is there instead. Since cv 5.",
+          "items": {
+            "allOf": [
+              { "$ref": "#/$defs/block" },
+              { "not": { "type": "object", "required": ["type"], "properties": { "type": { "const": "set" } } } }
+            ]
+          }
         }
       }
     }

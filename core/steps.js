@@ -1,6 +1,6 @@
 /* A routine as the list of steps the timer plays, and the moves and tones of boxing combos.
    No DOM or browser UI: runs in any JavaScript engine. */
-import { bDur, holdLen, holdMode, inRound, seqSteps } from './routine.js';
+import { allSteps, bDur, holdLen, holdMode, inRound, seqSteps } from './routine.js';
 /** @typedef {import('./routine.js').Routine} Routine */
 /**
  * One step the timer plays. type: time (runs for dur s), reps (counted) or wait (until a tap) · kind: what it is to the
@@ -39,6 +39,10 @@ import { bDur, holdLen, holdMode, inRound, seqSteps } from './routine.js';
  * @property {string} [blk] the sequence block's name
  * @property {number} [si] 0-based step in the sequence
  * @property {number} [sn] steps in the sequence
+ * @property {number} [set] in a set (issue 158): which time through its steps, 1-based
+ * @property {number} [sets] in a set: how many times it plays
+ * @property {string} [sid] in a set: the set's id
+ * @property {boolean} [sfirst] the first step of a time through a set: the voice says which set
  */
 const rTot = (/** @type {Routine} */ r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
 // some of the steps' time is an estimate (a step that waits for a tap, issues 248, 249): its total reads as approximate
@@ -73,80 +77,110 @@ function build(r) {
   const st = [];
   const P = (/** @type {Step} */ s) => st.push(s);
   const hm = holdMode(r),
-    tm = toneMap(r.blocks),
+    tm = toneMap(allSteps(r)),
     // a Continue wait: its estimate, the routine's own or the default one (issue 249)
     hold = { dur: holdLen(r), est: true, ...(+r.holdEst > 0 ? {} : { guess: true }) };
   if (r.prep > 0) P({ type: 'time', kind: 'prep', label: 'Get ready', dur: r.prep, round: 1 });
+  // one step of a block (not a set) in round k; inSet: which time through a set it is in
+  const step = (/** @type {any} */ b, /** @type {number} */ k, /** @type {object} */ inSet) => {
+    if (b.type === 'reps') {
+      const counts = Math.max(1, b.counts | 0),
+        reps = Math.max(1, b.reps | 0);
+      const tempo = b.tempo > 0 ? b.tempo : r.sec || 1,
+        per = counts * tempo + (b.repPause || 0);
+      P({
+        type: 'reps',
+        kind: 'work',
+        label: b.name,
+        reps,
+        counts,
+        tempo,
+        mode: b.mode,
+        repPause: b.repPause || 0,
+        display: b.display || 'both',
+        cues: (b.cues || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        dur: b.mode === 'tap' ? bDur(b, r) : reps * per - (b.repPause || 0),
+        ...(b.mode === 'tap' ? { est: true } : {}),
+        round: k,
+        ...inSet,
+      });
+    } else if (b.type === 'timed')
+      P({
+        type: 'time',
+        kind: b.kind === 'rest' ? 'rest' : 'work',
+        label: b.name,
+        dur: b.work,
+        cue: b.cue,
+        round: k,
+        ...inSet,
+      });
+    else if (b.type === 'boxing')
+      P({
+        type: 'time',
+        kind: 'work',
+        label: b.name,
+        dur: b.work,
+        boxing: true,
+        combos: (b.combos || '')
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        minGap: b.minGap,
+        maxGap: b.maxGap,
+        cl: b.tempo > 0 ? b.tempo : r.sec || 1,
+        order: b.order || 'random',
+        repeat: Math.max(1, b.repeat | 0 || 1),
+        poolPause: Math.max(0, +b.poolPause || 0),
+        vfit: b.vfit === 'pace' || b.vfit === 'tones' ? b.vfit : '',
+        tm,
+        bid: b.id,
+        round: k,
+        ...inSet,
+      });
+    else if (b.type === 'seq') {
+      const L = seqSteps(b);
+      L.forEach((x, j) =>
+        P({
+          ...(x.tap
+            ? { type: 'wait', kind: 'prep', dur: x.dur, est: true, ...(x.def ? { guess: true } : {}) }
+            : { type: 'time', kind: 'work', dur: x.dur }),
+          label: x.t,
+          ...(x.q ? { q: true } : {}),
+          seq: true,
+          blk: b.name,
+          si: j,
+          sn: L.length,
+          round: k,
+          ...inSet,
+        }),
+      );
+    }
+  };
+  const rest = (/** @type {number} */ dur, /** @type {number} */ k, /** @type {string} */ label = 'Rest', inSet = {}) =>
+    P({ type: 'time', kind: 'rest', label, dur, round: k, ...inSet });
   for (let k = 1; k <= r.rounds; k++) {
     const last = k === r.rounds;
     const bl = r.blocks.filter((b) => inRound(b, k === 1, last));
     bl.forEach((b, bi) => {
-      if (b.type === 'reps') {
-        const counts = Math.max(1, b.counts | 0),
-          reps = Math.max(1, b.reps | 0);
-        const tempo = b.tempo > 0 ? b.tempo : r.sec || 1,
-          per = counts * tempo + (b.repPause || 0);
-        P({
-          type: 'reps',
-          kind: 'work',
-          label: b.name,
-          reps,
-          counts,
-          tempo,
-          mode: b.mode,
-          repPause: b.repPause || 0,
-          display: b.display || 'both',
-          cues: (b.cues || '')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          dur: b.mode === 'tap' ? bDur(b, r) : reps * per - (b.repPause || 0),
-          ...(b.mode === 'tap' ? { est: true } : {}),
-          round: k,
-        });
-      } else if (b.type === 'timed')
-        P({ type: 'time', kind: 'work', label: b.name, dur: b.work, cue: b.cue, round: k });
-      else if (b.type === 'boxing')
-        P({
-          type: 'time',
-          kind: 'work',
-          label: b.name,
-          dur: b.work,
-          boxing: true,
-          combos: (b.combos || '')
-            .split('\n')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          minGap: b.minGap,
-          maxGap: b.maxGap,
-          cl: b.tempo > 0 ? b.tempo : r.sec || 1,
-          order: b.order || 'random',
-          repeat: Math.max(1, b.repeat | 0 || 1),
-          poolPause: Math.max(0, +b.poolPause || 0),
-          vfit: b.vfit === 'pace' || b.vfit === 'tones' ? b.vfit : '',
-          tm,
-          bid: b.id,
-          round: k,
-        });
-      else if (b.type === 'seq') {
-        const L = seqSteps(b);
-        L.forEach((x, j) =>
-          P({
-            ...(x.tap
-              ? { type: 'wait', kind: 'prep', dur: x.dur, est: true, ...(x.def ? { guess: true } : {}) }
-              : { type: 'time', kind: 'work', dur: x.dur }),
-            label: x.t,
-            ...(x.q ? { q: true } : {}),
-            seq: true,
-            blk: b.name,
-            si: j,
-            sn: L.length,
-            round: k,
-          }),
-        );
-      } else if (b.type === 'rest') P({ type: 'time', kind: 'rest', label: b.name || 'Rest', dur: b.work, round: k });
-      if (b.restAfter > 0 && b.type !== 'rest' && !(last && bi === bl.length - 1))
-        P({ type: 'time', kind: 'rest', label: 'Rest', dur: b.restAfter, round: k });
+      if (b.type === 'set') {
+        // its steps count times, a Rest after between its steps (not after its last: the rest between sets is there)
+        const L = b.blocks || [],
+          n = Math.max(1, b.count | 0);
+        for (let j = 1; j <= n; j++) {
+          const inSet = { set: j, sets: n, sid: b.id },
+            from = st.length;
+          L.forEach((c, ci) => {
+            step(c, k, inSet);
+            if (c.restAfter > 0 && ci < L.length - 1) rest(c.restAfter, k, 'Rest', inSet);
+          });
+          if (st[from]) st[from] = { ...st[from], sfirst: true };
+          if (j < n && b.rest > 0) rest(b.rest, k, 'Rest between sets', inSet);
+        }
+      } else step(b, k, {});
+      if (b.restAfter > 0 && !(last && bi === bl.length - 1)) rest(b.restAfter, k);
     });
     if (!last && r.rest > 0) P({ type: 'time', kind: 'rest', label: 'Round rest', dur: r.rest, round: k });
     if (!last && hm === 'rounds') P({ type: 'wait', kind: 'prep', label: 'Next round', round: k + 1, ...hold }); // hold until a tap
@@ -154,18 +188,20 @@ function build(r) {
   let out = st;
   if (hm === 'blocks') {
     out = [];
-    let pr = 0; // hold before every work step but the first (after any rest); in a sequence, only before its first step
+    let pr = 0, // hold before every work step but the first (after any rest); in a sequence, only before its first step
+      ps = 0; // the set the last work step was in
     st.forEach((s) => {
       if (s.kind === 'work') {
         if (pr && !(s.si > 0))
           out.push({
             type: 'wait',
             kind: 'prep',
-            label: s.round !== pr ? 'Next round' : 'Next block',
+            label: s.round !== pr ? 'Next round' : s.set > 1 && s.set !== ps ? 'Next set' : 'Next block',
             round: s.round,
             ...hold,
           });
         pr = s.round;
+        ps = s.set || 0;
       }
       out.push(s);
     });

@@ -62,12 +62,66 @@ describe('build: the steps a routine plays', () => {
     expect(labels(st)).toEqual(['A@1', 'Rest@1', 'B@1', 'Rest@1', 'A@2', 'Rest@2', 'B@2']);
   });
 
-  it('a Rest block is played as rest and gets no extra rest after it', () => {
-    const st = build(routine([timed('A', 30), { id: 'x', type: 'rest', name: 'Breathe', work: 20, restAfter: 10 }]));
+  it('a timed rest is played as rest (issue 158)', () => {
+    const st = build(routine([timed('A', 30), { id: 'x', type: 'timed', kind: 'rest', name: 'Breathe', work: 20 }]));
     expect(st.map((s) => [s.label, s.kind])).toEqual([
       ['A', 'work'],
       ['Breathe', 'rest'],
     ]);
+  });
+
+  describe('sets (issue 158)', () => {
+    const S = (blocks, extra = {}) => ({ id: 'S', type: 'set', name: '', count: 2, rest: 20, blocks, ...extra });
+
+    it('play their steps count times, with the rest between sets, and say which set', () => {
+      const st = build(
+        routine([S([timed('A', 30, { restAfter: 5 }), timed('B', 20, { restAfter: 9 })]), timed('C', 10)], {
+          rounds: 2,
+          rest: 60,
+        }),
+      );
+      expect(labels(st).slice(0, 9)).toEqual([
+        'A@1',
+        'Rest@1',
+        'B@1',
+        'Rest between sets@1',
+        'A@1',
+        'Rest@1',
+        'B@1',
+        'C@1',
+        'Round rest@1',
+      ]);
+      expect(st.slice(0, 7).map((s) => [s.set, s.sets, s.sid])).toEqual(
+        Array(7)
+          .fill(0)
+          .map((_, i) => [i < 4 ? 1 : 2, 2, 'S']),
+      );
+      expect(st.filter((s) => s.sfirst).map((s) => `${s.label}${s.set}@${s.round}`)).toEqual([
+        'A1@1',
+        'A2@1',
+        'A1@2',
+        'A2@2',
+      ]);
+      expect(st[7].set).toBeUndefined();
+    });
+
+    it('a set runs in the rounds it is set to, and its Rest after comes after its last time through', () => {
+      const st = build(
+        routine([S([timed('A', 30)], { firstOnly: true, restAfter: 15 }), timed('B', 10)], { rounds: 2 }),
+      );
+      expect(labels(st)).toEqual(['A@1', 'Rest between sets@1', 'A@1', 'Rest@1', 'B@1', 'B@2']);
+      expect(rTot(routine([S([timed('A', 30)], { count: 3 })]))).toBe(3 * 30 + 2 * 20);
+    });
+
+    it('Continue before every step: Next set between sets', () => {
+      const st = build(routine([timed('W', 10), S([timed('A', 30)], { rest: 0 })], { hold: 'blocks' }));
+      expect(labels(st)).toEqual(['W@1', '[Next block]', 'A@1', '[Next set]', 'A@1']);
+    });
+
+    it('boxing steps inside a set get their tones', () => {
+      const st = build(routine([S([{ id: 'x', type: 'boxing', name: 'Box', work: 60, combos: 'hook' }])]));
+      expect(st[0].tm.size).toBe(1);
+    });
   });
 
   describe('Continue (hold)', () => {

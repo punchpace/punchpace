@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 import { CV, PRESETS, ROUTINE_ICONS, canon, norm } from '../core/routine.js';
-import { build } from '../core/steps.js';
+import { build, rTot } from '../core/steps.js';
+import { v4Total } from './v4.js';
 
 const schema = JSON.parse(readFileSync(new URL('../schema/routine.schema.json', import.meta.url), 'utf8'));
 
@@ -194,9 +195,13 @@ describe('schema/routine.schema.json', () => {
     canon(structuredClone(V2)).forEach((r) => expect(valid(r)).toEqual([]));
   });
 
-  it('loading changes how nothing plays', () => {
+  it('loading changes how nothing plays: the same work, and the same time (Rest blocks become rests between steps)', () => {
     const after = canon(structuredClone(V2));
-    V2.forEach((r, i) => expect(build(after[i])).toEqual(build(r)));
+    const work = (r) => build(r).filter((s) => s.kind === 'work');
+    V2.forEach((r, i) => {
+      expect(work(after[i])).toEqual(work(r));
+      expect(rTot({ ...after[i], hold: undefined })).toBe(v4Total(r));
+    });
   });
 
   it('repaired routines are valid: missing ids, numbers typed as text, unknown block types', () => {

@@ -54,7 +54,8 @@ function merge(L, Rm, stored = []) {
   // already has stays; between two of those, the lowest id, so every device makes the same choice
   const strip = (r) => {
     const { id, upd, ...x } = r;
-    return JSON.stringify({ ...x, blocks: (x.blocks || []).map(({ id, ...b }) => b) });
+    const noId = ({ id, ...b }) => (b.type === 'set' ? { ...b, blocks: (b.blocks || []).map(noId) } : b); // a set's steps too
+    return JSON.stringify({ ...x, blocks: (x.blocks || []).map(noId) });
   };
   const keep = {};
   const rid = new Set([...(Rm.routines || []).map((r) => r.id), ...stored]);

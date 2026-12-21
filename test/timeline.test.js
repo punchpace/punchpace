@@ -32,11 +32,11 @@ describe('timeline: the parts a routine runs, for the editor', () => {
     ]);
   });
 
-  it('a Rest after belongs to its step, a Rest block to itself; no rest after the very last step', () => {
+  it('a Rest after belongs to its step, a timed rest to itself; no rest after the very last step', () => {
     const r = routine(
       [
         timed('A', 30, { restAfter: 15 }),
-        { id: 'R1', type: 'rest', name: 'Breathe', work: 20 },
+        { id: 'R1', type: 'timed', kind: 'rest', name: 'Breathe', work: 20 },
         timed('B', 20, { restAfter: 10 }),
       ],
       {
@@ -136,6 +136,38 @@ describe('timeline: the parts a routine runs, for the editor', () => {
     for (const hold of ['rounds', 'blocks']) {
       const r = routine([timed('A', 30), seq], { rounds: 2, hold });
       expect(tlTotal(timeline(r)).taps).toBe(played(r).taps);
+    }
+  });
+
+  it('a set: its steps each time through, marked with the set, and the rest between sets (issue 158)', () => {
+    const S = {
+      id: 'S',
+      type: 'set',
+      name: '',
+      count: 2,
+      rest: 20,
+      restAfter: 15,
+      blocks: [timed('A', 30, { restAfter: 5 }), timed('B', 20, { restAfter: 9 })],
+    };
+    const r = routine([S, timed('C', 10)], { rounds: 2 });
+    expect(kinds(r).slice(0, 8)).toEqual([
+      'work:A@1',
+      'rest:A@1',
+      'work:B@1',
+      'rest:Rest between sets@1',
+      'work:A@1',
+      'rest:A@1',
+      'work:B@1',
+      'rest:S@1',
+    ]);
+    expect(
+      timeline(r)
+        .filter((p) => p.kind === 'work' && p.sid)
+        .map((p) => `${p.bid}${p.set}/${p.sets}`),
+    ).toEqual(['A1/2', 'B1/2', 'A2/2', 'B2/2', 'A1/2', 'B1/2', 'A2/2', 'B2/2']);
+    for (const hold of [undefined, 'rounds', 'blocks']) {
+      const t = tlTotal(timeline({ ...r, hold }));
+      expect({ time: t.time, taps: t.taps }).toEqual(played({ ...r, hold }));
     }
   });
 

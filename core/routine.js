@@ -4,7 +4,9 @@ import { parseDur } from './time.js';
 /* The routine format as types, for `npm run typecheck` and editors (schema/routine.schema.json is the full description,
    with what each field means). Data from storage, sync or an import can be older or broken: mig() and norm() bring it
    into this shape, so code that takes a Routine can rely on it. */
-/** @typedef {'reps' | 'timed' | 'boxing' | 'seq' | 'rest'} BlockType */
+/* A routine's blocks are its steps, and sets (issue 158): a set holds steps of its own, one level deep, and plays them
+   count times. Until v5 a Rest block was a step of its own; MIGRATIONS[5] turns it into rests between steps. */
+/** @typedef {'reps' | 'timed' | 'boxing' | 'seq' | 'set'} BlockType */
 /**
  * @typedef {object} Block
  * @property {string} id unique within the routine
@@ -31,6 +33,10 @@ import { parseDur } from './time.js';
  * @property {number} [poolPause]
  * @property {'' | 'wait' | 'pace' | 'tones'} [vfit]
  * @property {string} [steps] seq: one step per line
+ * @property {'work' | 'rest'} [kind] timed: a rest (shown and played as one) instead of work; absent: work (issue 158)
+ * @property {number} [count] set: how many times its steps play
+ * @property {number} [rest] set: rest between sets (s), none after the last
+ * @property {Block[]} [blocks] set: its steps, never a set
  */
 /**
  * @typedef {object} Sound a routine's own sound & voice (all of SND), or the Settings ones
@@ -278,7 +284,7 @@ const PRESET_IDS = () => {
    brings a routine from the version before up to its own, and bumps CV. mig runs the steps a routine still needs; every
    place routines come in (storage, sync, import, a running workout) goes through it. Routines without cv are read as v2,
    the format before the schema; v1 (pre-October 2026, relative count lengths) is no longer read. */
-const CV = 4;
+const CV = 5;
 const MIGRATIONS = {
   // v3: older forms the app used to translate on every read are stored in their current form
   3: (r) => {
@@ -298,6 +304,8 @@ const MIGRATIONS = {
   // v4: optional time estimates for reps counted by tapping (a block's est) and Continue waits (holdEst), issue 249.
   // Nothing to change: the version only tells an older device that it may not know these fields (isNewer)
   4: (r) => r,
+  // v5: sets (a set block, issue 158), and the Rest block goes: rests between steps instead, the total time unchanged
+  5: (r) => restsBetween(r),
 };
 /**
  * A routine from a newer version of the app (cv above this app's CV, issue 155): this app may not know all of its
@@ -322,7 +330,7 @@ const BDEF = {
   timed: { name: 'Work', work: 30, cue: '' },
   boxing: { name: 'Shadow boxing', work: 120, combos: '1-2', minGap: 1, maxGap: 2 },
   seq: { name: 'Sequence', work: 3, steps: '' },
-  rest: { name: 'Rest', work: 30 },
+  set: { name: '', count: 2, rest: 0, blocks: [] },
 };
 /**
  * @param {any} r
@@ -332,28 +340,53 @@ function norm(r) {
   if (!r || typeof r !== 'object' || isNewer(r)) return r;
   const seen = new Set();
   let fixed = false;
+  const one = (b, i) => {
+    // a Rest block from a hand-made v5 file: a timed rest, which is what v5 has instead
+    const rb = b.type === 'rest' ? { ...b, type: 'timed', kind: 'rest' } : b;
+    const t = BDEF[rb.type] ? rb.type : 'timed';
+    let id = rb.id != null && rb.id !== '' ? String(rb.id) : '';
+    if (!id || seen.has(id)) {
+      id = (r.id || 'r') + '-b' + i;
+      while (seen.has(id)) id += 'x';
+    }
+    seen.add(id);
+    const x = { ...BDEF[t], lastOnly: false, restAfter: 0, ...rb, id, type: t };
+    [
+      'reps',
+      'counts',
+      'repPause',
+      'work',
+      'minGap',
+      'maxGap',
+      'restAfter',
+      'tempo',
+      'repeat',
+      'poolPause',
+      'rest',
+    ].forEach((k) => {
+      if (k in x && typeof x[k] !== 'number') {
+        const n = +x[k];
+        x[k] = isFinite(n) ? n : (BDEF[t][k] ?? 0);
+      }
+    });
+    if (t === 'set') {
+      if (!Number.isInteger(x.count) || x.count < 1) x.count = Math.max(1, Math.round(+x.count) || 1);
+      // one level deep: a set inside a set gives its steps to the outer one
+      const inner = (Array.isArray(x.blocks) ? x.blocks : [])
+        .filter((c) => c && typeof c === 'object')
+        .flatMap((c) => (c.type === 'set' ? (Array.isArray(c.blocks) ? c.blocks : []) : [c]))
+        .filter((c) => c && typeof c === 'object');
+      x.blocks = inner.map((c, j) => one(c, i + '-' + j));
+    }
+    if (JSON.stringify(x) !== JSON.stringify(b)) fixed = true;
+    return x;
+  };
   const blocks = (Array.isArray(r.blocks) ? r.blocks : [])
     .filter((b) => b && typeof b === 'object')
-    .map((b, i) => {
-      const t = BDEF[b.type] ? b.type : 'timed';
-      let id = b.id != null && b.id !== '' ? String(b.id) : '';
-      if (!id || seen.has(id)) {
-        id = (r.id || 'r') + '-b' + i;
-        while (seen.has(id)) id += 'x';
-      }
-      seen.add(id);
-      const x = { ...BDEF[t], lastOnly: false, restAfter: 0, ...b, id, type: t };
-      ['reps', 'counts', 'repPause', 'work', 'minGap', 'maxGap', 'restAfter', 'tempo', 'repeat', 'poolPause'].forEach(
-        (k) => {
-          if (k in x && typeof x[k] !== 'number') {
-            const n = +x[k];
-            x[k] = isFinite(n) ? n : (BDEF[t][k] ?? 0);
-          }
-        },
-      );
-      if (JSON.stringify(x) !== JSON.stringify(b)) fixed = true;
-      return x;
-    });
+    .map(one)
+    .filter((b) => b.type !== 'set' || b.blocks.length > 0); // a set with no steps plays nothing
+  if (blocks.length !== (Array.isArray(r.blocks) ? r.blocks.filter((b) => b && typeof b === 'object').length : 0))
+    fixed = true;
   const out = { ...r, blocks };
   if (!Number.isInteger(out.rounds) || out.rounds < 1) {
     out.rounds = Math.max(1, Math.round(+out.rounds) || 1);
@@ -444,7 +477,9 @@ function seqLine(/** @type {string} */ l, /** @type {number} */ d) {
    guided, at the counts and seconds per count it has. A Continue wait: the routine's own (holdEst), or TAP_EST. */
 // a block's length includes an estimate (a sequence line that waits for a tap, reps counted by tapping): it reads as approximate
 const hasEstimate = (/** @type {Block} */ b) =>
-  (b.type === 'seq' && seqSteps(b).some((x) => x.tap)) || (b.type === 'reps' && b.mode === 'tap');
+  (b.type === 'set' && (b.blocks || []).some(hasEstimate)) ||
+  (b.type === 'seq' && seqSteps(b).some((x) => x.tap)) ||
+  (b.type === 'reps' && b.mode === 'tap');
 /**
  * How long a reps block takes guided, at its counts and seconds per count (s)
  * @param {Block} b
@@ -462,6 +497,12 @@ function repsLen(b, r) {
  * @returns {number} s; reps counted by tapping: their estimate
  */
 function bDur(b, r) {
+  if (b.type === 'set') {
+    const L = b.blocks || [],
+      n = Math.max(1, b.count | 0);
+    const once = L.reduce((a, x, i) => a + bDur(x, r) + (i < L.length - 1 ? +x.restAfter || 0 : 0), 0);
+    return n * once + (n - 1) * (+b.rest || 0);
+  }
   if (b.type === 'seq') return seqSteps(b).reduce((a, x) => a + x.dur, 0);
   if (b.type === 'reps') return b.mode === 'tap' && +b.est > 0 ? +b.est : repsLen(b, r);
   return +b.work || 0;
@@ -504,7 +545,6 @@ const NEW_BLOCK = {
   timed: { name: 'Work', work: 30, cue: '' },
   boxing: { name: 'Shadow boxing', work: 120, combos: '1-2\n1-2-3\n1-1-2\n2-3-2', minGap: 1, maxGap: 2 },
   seq: { name: 'Sequence', work: 3, steps: 'Ready @tap\nStep one\nStep two\nHold @10' },
-  rest: { name: 'Rest', work: 30 },
 };
 /**
  * A new step of a kind, as the editor adds it.
@@ -515,9 +555,97 @@ const NEW_BLOCK = {
 function newBlock(t, id) {
   return /** @type {Block} */ ({ id, type: t, lastOnly: false, restAfter: 0, ...NEW_BLOCK[t] });
 }
+/**
+ * Every step of a routine in order, those inside a set too (not the sets themselves)
+ * @param {Routine} r
+ * @returns {Block[]}
+ */
+const allSteps = (r) => (r.blocks || []).flatMap((b) => (b.type === 'set' ? b.blocks || [] : [b]));
+/**
+ * A block by its id, a set or a step, also inside a set
+ * @param {Routine} r
+ * @param {string} id
+ * @returns {Block | undefined}
+ */
+function findB(r, id) {
+  for (const b of r.blocks || []) {
+    if (b.id === id) return b;
+    if (b.type === 'set') {
+      const c = (b.blocks || []).find((x) => x.id === id);
+      if (c) return c;
+    }
+  }
+  return undefined;
+}
+/**
+ * The set a step is in, if any
+ * @param {Routine} r
+ * @param {string} id
+ * @returns {Block | undefined}
+ */
+const setOf = (r, id) => (r.blocks || []).find((b) => b.type === 'set' && (b.blocks || []).some((x) => x.id === id));
+/* MIGRATIONS[5]: a Rest block becomes a rest between steps without changing how long the workout takes, or when its
+   time can't be kept that way, or it has a name of its own ("Walk"), a timed rest (kind rest) in its place.
+   - after a step that runs in the same rounds, and always right before it: that step's Rest after (two in a row add up).
+     Not when it ends the last round: a Rest after is never played there;
+   - first in every round it runs in, those being every round after the first (Rest between rounds), round 1 (Get
+     ready), or both. */
+function restsBetween(r) {
+  if (!Array.isArray(r.blocks)) return r;
+  const n = Math.max(1, Math.round(+r.rounds) || 1);
+  const ok = (/** @type {any} */ b) => !!b && typeof b === 'object';
+  const isRest = (/** @type {any} */ b) => ok(b) && b.type === 'rest';
+  const runs = (/** @type {any} */ b) => [...Array(n)].map((_, k) => k + 1).filter((k) => inRound(b, k === 1, k === n));
+  let bl = r.blocks.slice(),
+    prep = +r.prep || 0,
+    rest = +r.rest || 0,
+    i;
+  const out = { ...r };
+  while ((i = bl.findIndex(isRest)) >= 0) {
+    const x = bl[i],
+      w = Math.max(0, +x.work || 0),
+      S = runs(x);
+    const drop = () => (bl = bl.filter((_, j) => j !== i));
+    if (!x.name || x.name === 'Rest') {
+      if (!S.length) {
+        drop(); // it never runs
+        continue;
+      }
+      // in each round it runs in: the step before it, and whether anything comes after it
+      const at = S.map((k) => {
+        const l = bl.filter((b) => ok(b) && inRound(b, k === 1, k === n)),
+          j = l.indexOf(x);
+        return { k, p: j > 0 ? l[j - 1] : null, end: j === l.length - 1 };
+      });
+      const p = at[0].p;
+      if (at.every((a) => a.p === p)) {
+        if (p && runs(p).join() === S.join() && !at.some((a) => a.k === n && a.end)) {
+          bl[bl.indexOf(p)] = { ...p, restAfter: (+p.restAfter || 0) + w };
+          drop();
+          continue;
+        }
+        const later = S.filter((k) => k > 1);
+        if (!p && (later.length === n - 1 || !later.length)) {
+          if (S.includes(1)) prep += w;
+          if (later.length) rest += w;
+          drop();
+          continue;
+        }
+      }
+    }
+    const { work, restAfter, ...keep } = x;
+    bl[i] = { ...keep, type: 'timed', kind: 'rest', name: x.name || 'Rest', work: w, restAfter: 0 };
+  }
+  if (prep !== (+r.prep || 0)) out.prep = prep;
+  if (rest !== (+r.rest || 0)) out.rest = rest;
+  return { ...out, blocks: bl };
+}
 export {
   NEW_BLOCK,
   newBlock,
+  allSteps,
+  findB,
+  setOf,
   ROUTINE_ICONS,
   CV,
   isNewer,

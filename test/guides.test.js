@@ -29,8 +29,13 @@ describe('guide examples', () => {
       expect(r.cv).toBe(CV);
     });
     it('uses the step type it is named after', () => {
-      const type = { sequence: 'seq' }[f.slice(0, -5)] || f.slice(0, -5);
-      expect(data.routines.some((r) => r.blocks.some((b) => b.type === type))).toBe(true);
+      // since v5 a rest of its own is a timed step that rests (issue 158)
+      const is =
+        {
+          sequence: (b) => b.type === 'seq',
+          rest: (b) => b.type === 'timed' && b.kind === 'rest',
+        }[f.slice(0, -5)] || ((b) => b.type === f.slice(0, -5));
+      expect(data.routines.some((r) => r.blocks.some(is))).toBe(true);
     });
     it.each(data.routines.map((r) => [r.name, r]))('%s plays as steps with work in them', (_, r) => {
       expect(build(r).some((s) => s.kind === 'work')).toBe(true);
