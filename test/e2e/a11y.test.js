@@ -117,7 +117,8 @@ async function everyScreen(page, check) {
   await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');
   // a sheet of each kind of step, with its folded parts and a move's time choices open
-  for (const row of await page.locator('#e2List .olcard .olrow').all()) {
+  // (+ Step in these sets opens the kinds of step, checked above, not a sheet)
+  for (const row of await page.locator('#e2List .olcard .olrow:not(.oladd)').all()) {
     await row.click();
     const sh = page.locator('#edSheet');
     for (const d of await sh.locator('details').all()) await d.locator('summary').click();

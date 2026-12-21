@@ -305,19 +305,32 @@ for (const [name, viewport] of [
       await expect(set.locator('.olsetin')).toContainText('Rest between sets');
       // one timeline: every row 4px from the next, in the set and around it
       const gaps = await page.locator('#e2List').evaluate((L) => {
-        const R = [...L.querySelectorAll('.olrow, .olsetadd')].map((e) => e.getBoundingClientRect());
+        const R = [...L.querySelectorAll('.olrow')].map((e) => e.getBoundingClientRect());
         return R.slice(1).map((r, i) => Math.round(r.top - R[i].bottom));
       });
       expect(new Set(gaps)).toEqual(new Set([4]));
-      // the bracket is in the routine's colour, the same as the steps' bars
+      // the numbers stay in one column and the names line up, in the set and out of it
+      const lefts = (sel) =>
+        page
+          .locator('#e2List')
+          .evaluate(
+            (L, sel) => [
+              ...new Set([...L.querySelectorAll(sel)].map((e) => Math.round(e.getBoundingClientRect().left))),
+            ],
+            sel,
+          );
+      expect(await lefts('.olwork .olno')).toHaveLength(1);
+      expect(await lefts('.olrow .grow')).toHaveLength(1);
+      // the bracket is the routine's colour, lighter than the steps' bars so they stay the strongest marks
       const [bracket, bar] = await Promise.all([
-        set.locator('.olsetin').evaluate((e) => getComputedStyle(e).borderLeftColor),
+        set.locator('.olsetb').evaluate((e) => getComputedStyle(e, '::before').backgroundColor),
         page
           .locator('#e2List .olwork .olbar')
           .first()
           .evaluate((e) => getComputedStyle(e).backgroundColor),
       ]);
-      expect(bracket).toBe(bar);
+      expect(bracket).toMatch(/^(color\(srgb|rgba)/);
+      expect(bracket).not.toBe(bar);
       // a tile in the second set: the preview says which set and which step
       await page.locator('#e2Tl .tls', { hasText: 'Reps' }).nth(1).click();
       await expect(page.locator('#pvWhere')).toHaveText('Set 2/2 · Step 2 · Reps');

@@ -64,7 +64,7 @@ A hint under the steps says how, for touch or a mouse.
 A step's panel starts with its name, a timed step's then with its cue (Name, Cue, Length), and Duplicate and Delete sit at the bottom of every step's panel.
 
 Sets (issue 158): the Sets chip in the timeline's heading puts the step list in pick mode (`PICK` in `ui/outline.js`: a checkbox per row, a bar with Cancel and Done); Done calls `group` in `core/routine.js`, which moves ticked steps that weren't next to each other under the first one, and opens the set's sheet (`setSheet` in `ui/sheets.js`: Sets, Rest between sets, Runs in, Rest after these sets, Position, Ungroup), with a one-time note when steps moved.
-In the list a set is one `.olitem.olset`: a header row, then its steps in `.olsetin` (bracketed by a left border in `--rc`), a Rest between sets row and Step in these sets (`e2AddIn`).
+In the list a set is one `.olitem.olset`: its row (the repeat icon in the number column), then its steps in `.olsetin`, a Rest between sets row and a quiet Step in these sets row (`e2AddIn`), all beside one bracket (`.olsetb`, the routine's colour at half strength, lighter than the steps' bars); the numbers stay in one column and the names line up with the other steps'.
 A step in a set has no Runs in (it follows the set) and its last step no Rest after (the rest between sets comes there).
 Each pass of a set is marked above its tiles (`#e2SetBands`), and the preview says _Set j/n_.
 A Timed step's sheet has It is: Work / Rest (`kind`); a rest is an unnumbered rest row, as Rest blocks were before v5.

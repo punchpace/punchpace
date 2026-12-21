@@ -144,11 +144,14 @@ function renderOutline() {
     if (b.type === 'set') {
       const L = b.blocks || [];
       const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
-      // the set's row (its sheet), then its steps beside a bracket, the rest between sets, and + Step in these sets
+      /* the set's row (its sheet) with the repeat icon where a step has its number, then its steps, the rest between
+         sets and + Step in these sets, all beside one quiet bracket (.olsetb). The numbers stay in one column and the
+         names line up with the other steps' */
+      list.push('<div class="olsetb">');
       list.push(
         row(
           `b:${b.id}`,
-          0,
+          svgi('repeat', 16),
           'olsethd',
           `<b>${SH.setName(b)}</b>${when}`,
           (hasEstimate(b) ? '~' : '') + time(bDur(b, cur)),
@@ -171,7 +174,7 @@ function renderOutline() {
           ),
         );
       if (!PICK) list.push(addIn(b));
-      list.push('</div>');
+      list.push('</div></div>');
       if (b.restAfter > 0) list.push(afterRow(b));
     } else list.push(stepRows(b, null, false));
     list.push('</div>');
@@ -221,7 +224,8 @@ const KINDS = [
 ];
 function addIn(b) {
   if (ADDIN !== b.id)
-    return `<button type="button" class="ib olsetadd" id="${b.id}-addin" aria-expanded="false" ${does('click:e2AddIn', b.id)}>${svgi('plus', 18)}Step in these sets</button>`;
+    // a quiet row of the list, its + where a step has its number, so it doesn't pull more attention than the steps
+    return `<button type="button" class="olrow oladd" id="${b.id}-addin" aria-expanded="false" ${does('click:e2AddIn', b.id)}><span class="olno">${svgi('plus', 16)}</span><span class="olbar"></span><span class="grow">Step in these sets</span></button>`;
   return `<div class="row e2add olsetkinds" role="group" aria-label="Add a step to these sets">${KINDS.map(
     ([t, l]) =>
       `<button type="button" class="ib" id="${b.id}-add-${t}" ${does('click:e2AddTo', b.id, t)}>${svgi('plus', 18)}${l}</button>`,
