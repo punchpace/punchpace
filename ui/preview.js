@@ -5,6 +5,7 @@
    Silent by default; with its sound switch on (issue 242, remembered on this device) it plays the run screen's beeps
    and voice at the same moments (core/engine.js cuesBetween), with the routine's own sound settings and this device's
    voice and volume. Pausing, moving the playhead or closing the editor stops what is being said. */
+import { allSteps } from '../core/routine.js';
 import { cuesBetween } from '../core/engine.js';
 import { clockAt, onDrawing, partAt, rate, real, showAt } from '../core/preview.js';
 import { build, callTxt } from '../core/steps.js';
@@ -193,8 +194,11 @@ const big = (s) => (s == null ? 'Tap' : s >= 60 ? mmss(s) : String(s));
 function where(p) {
   if (!p) return '';
   if (p.kind !== 'work') return p.label;
-  const n = RT.blocks.filter((b) => b.type !== 'rest').findIndex((b) => b.id === p.bid) + 1;
-  return `Step ${n} · ${p.label}`;
+  const n =
+    allSteps(RT)
+      .filter((b) => !(b.type === 'timed' && b.kind === 'rest'))
+      .findIndex((b) => b.id === p.bid) + 1;
+  return `${p.sid ? `Set ${p.set}/${p.sets} · ` : ''}Step ${n} · ${p.label}`;
 }
 
 function draw() {

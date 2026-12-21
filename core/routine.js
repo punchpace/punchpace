@@ -584,6 +584,65 @@ function findB(r, id) {
  * @returns {Block | undefined}
  */
 const setOf = (r, id) => (r.blocks || []).find((b) => b.type === 'set' && (b.blocks || []).some((x) => x.id === id));
+/**
+ * The list a block is in: the routine's blocks, or its set's steps
+ * @param {Routine} r
+ * @param {string} id
+ * @returns {Block[]}
+ */
+const listOf = (r, id) => {
+  const s = setOf(r, id);
+  return s ? s.blocks : r.blocks;
+};
+/**
+ * Picked steps into a set of 2 (issue 158), where the first of them was. Steps that weren't next to each other move
+ * together (moved: true). Where all of them ran in the same rounds, the set does; the last one's Rest after becomes the
+ * set's, as a Rest after on a set's last step isn't played. Steps already in a set, and sets, stay where they are.
+ * @param {Routine} r
+ * @param {string[]} ids
+ * @param {string} sid the new set's id
+ * @returns {{ blocks: Block[], moved: boolean } | null} the routine's new blocks; null: nothing to put in a set
+ */
+function group(r, ids, sid) {
+  const at = r.blocks.map((b, i) => (ids.includes(b.id) && b.type !== 'set' ? i : -1)).filter((i) => i >= 0);
+  if (!at.length) return null;
+  const picked = at.map((i) => ({ ...r.blocks[i] }));
+  const runs = (/** @type {Block} */ b) => (b.firstOnly ? 'first' : b.lastOnly ? 'last' : 'all');
+  const same = picked.every((b) => runs(b) === runs(picked[0])) ? runs(picked[0]) : 'all';
+  const last = picked[picked.length - 1];
+  const set = /** @type {Block} */ ({
+    id: sid,
+    type: 'set',
+    name: '',
+    count: 2,
+    rest: 0,
+    ...(same === 'first' ? { firstOnly: true } : {}),
+    lastOnly: same === 'last',
+    restAfter: +last.restAfter || 0,
+    blocks: picked.map((b) => {
+      const { firstOnly, ...x } = b;
+      return { ...x, lastOnly: false };
+    }),
+  });
+  set.blocks[set.blocks.length - 1].restAfter = 0;
+  const blocks = r.blocks.filter((b, i) => !at.includes(i));
+  blocks.splice(at[0], 0, set);
+  return { blocks, moved: at[at.length - 1] - at[0] !== at.length - 1 };
+}
+/**
+ * A set's steps back in the routine where it was, each running in the set's rounds, the last with the set's Rest after
+ * @param {Routine} r
+ * @param {string} sid
+ * @returns {Block[]} the routine's new blocks
+ */
+function ungroup(r, sid) {
+  const i = r.blocks.findIndex((b) => b.id === sid && b.type === 'set');
+  if (i < 0) return r.blocks;
+  const s = r.blocks[i],
+    L = (s.blocks || []).map((b) => ({ ...b, lastOnly: !!s.lastOnly, ...(s.firstOnly ? { firstOnly: true } : {}) }));
+  if (L.length) L[L.length - 1].restAfter = (+L[L.length - 1].restAfter || 0) + (+s.restAfter || 0);
+  return [...r.blocks.slice(0, i), ...L, ...r.blocks.slice(i + 1)];
+}
 /* MIGRATIONS[5]: a Rest block becomes a rest between steps without changing how long the workout takes, or when its
    time can't be kept that way, or it has a name of its own ("Walk"), a timed rest (kind rest) in its place.
    - after a step that runs in the same rounds, and always right before it: that step's Rest after (two in a row add up).
@@ -646,6 +705,9 @@ export {
   allSteps,
   findB,
   setOf,
+  listOf,
+  group,
+  ungroup,
   ROUTINE_ICONS,
   CV,
   isNewer,

@@ -1,0 +1,47 @@
+{
+  "routines": [
+    {
+      "id": "guide-sets",
+      "cv": 5,
+      "name": "Strength sets",
+      "icon": "dumbbell",
+      "color": "teal",
+      "rounds": 1,
+      "rest": 0,
+      "prep": 10,
+      "sec": 1,
+      "notes": "A warm-up once, then three sets of squats and push-ups with a minute's rest between the sets, then a stretch.",
+      "blocks": [
+        {
+          "id": "b-warm",
+          "type": "timed",
+          "name": "Warm up",
+          "work": 120,
+          "cue": "March on the spot, swing your arms"
+        },
+        {
+          "id": "b-sets",
+          "type": "set",
+          "name": "",
+          "count": 3,
+          "rest": 60,
+          "blocks": [
+            {
+              "id": "b-squats",
+              "type": "reps",
+              "name": "Squats",
+              "reps": 12,
+              "counts": 3,
+              "mode": "guided",
+              "cues": "Down, Hold, Up",
+              "display": "both",
+              "restAfter": 15
+            },
+            { "id": "b-pushups", "type": "reps", "name": "Push-ups", "reps": 10, "counts": 2, "mode": "tap", "est": 40 }
+          ]
+        },
+        { "id": "b-stretch", "type": "timed", "name": "Stretch", "work": 60, "cue": "Reach up, then fold forward" }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@
    (issue 151). Every field writes through ui/editor.js's setB,
    so the routine format is the one it always was. */
 import { does } from './actions.js';
-import { bDur, hasEstimate, repsLen, seqSteps, TAP_EST } from '../core/routine.js';
+import { allSteps, bDur, hasEstimate, listOf, repsLen, seqSteps, setOf, TAP_EST } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { BT, cueInfo, cur, ds, dur, num, poolPreview, seqInfo, vfNote } from './editor.js';
 import { esc, svgi } from './html.js';
@@ -48,32 +48,55 @@ function changes(b) {
     if (b.vfit === 'pace') c.push('tones when too fast');
     if (b.vfit === 'tones') c.push('tones only');
   }
-  if (b.type !== 'rest' && +b.restAfter > 0) c.push(`rest after ${mmss(+b.restAfter)}`);
+  if (+b.restAfter > 0 && !lastInSet(b)) c.push(`rest after ${mmss(+b.restAfter)}`);
   return c;
 }
+// a set's last step: its Rest after isn't played, the rest between sets is there instead (issue 158)
+const lastInSet = (b) => {
+  const s = setOf(cur, b.id);
+  return !!s && s.blocks[s.blocks.length - 1] === b;
+};
+const isRest = (b) => b.type === 'timed' && b.kind === 'rest';
+// a set's name in the outline and its sheet: how many times its steps play
+const setName = (b) => `${Math.max(1, b.count | 0)} sets`;
 // what's in the fold, when nothing in it is changed
 const INSIDE = {
   reps: 'seconds per count, breather, rest after, rounds',
   timed: 'rest after, rounds',
   boxing: 'seconds per count, extra time, calls, rest after, rounds',
   seq: 'rest after, rounds',
-  rest: 'rounds',
 };
 function moreTitle(b) {
   const c = changes(b);
-  if (runsOf(b) !== 'all') c.push(WHERE[runsOf(b)]);
+  if (runsOf(b) !== 'all' && !setOf(cur, b.id)) c.push(WHERE[runsOf(b)]);
   // the fold's title (its one span: title and what's changed wrap as one line of text, the chevron stays at the end)
   return c.length
     ? `More settings <span class="mch">· ${esc(c.join(' · '))}</span>`
-    : `More settings <span class="dh">· ${INSIDE[b.type]}</span>`;
+    : `More settings <span class="dh">· ${inside(b)}</span>`;
 }
 
+// in a set a step runs when the set does, and the set's last step has no Rest after of its own
+const inside = (b) => {
+  let t = INSIDE[b.type];
+  if (setOf(cur, b.id)) t = t.replace(/, rounds$/, '');
+  if (lastInSet(b)) t = t.replace(/(, )?rest after/, '');
+  return t.replace(/^, /, '') || 'nothing more';
+};
 /* the line under the name: kind, where it runs, how long, and what's changed under More settings */
 function sumLine(b) {
-  const d = bDur(b, cur);
+  const d = bDur(b, cur),
+    s = setOf(cur, b.id);
+  if (b.type === 'set') {
+    const n = (b.blocks || []).length;
+    return [
+      `${setName(b)} of ${n} step${n !== 1 ? 's' : ''}`,
+      WHERE[runsOf(b)],
+      `${hasEstimate(b) ? 'about ' : ''}${mmss(d)}`,
+    ].join(' · ');
+  }
   return [
-    BT[b.type][1],
-    WHERE[runsOf(b)],
+    BT[isRest(b) ? 'rest' : b.type][1],
+    s ? `in ${setName(s)}` : WHERE[runsOf(b)],
     d == null ? 'as long as it takes' : `${hasEstimate(b) ? 'about ' : ''}${mmss(d)}`,
     ...changes(b),
   ].join(' · ');
@@ -233,9 +256,15 @@ function seqText(L) {
 
 /* the sheet's title: a step by its number among the steps, as in the outline and the preview; a rest is a rest */
 function stepTitle(b) {
-  if (b.type === 'rest') return 'Rest';
-  return `Step ${cur.blocks.filter((x) => x.type !== 'rest').indexOf(b) + 1}`;
+  if (b.type === 'set') return 'Sets';
+  if (isRest(b)) return 'Rest';
+  return `Step ${stepNo(b)}`;
 }
+// a step's number among the steps (rests aren't numbered), those in sets too
+const stepNo = (b) =>
+  allSteps(cur)
+    .filter((x) => !isRest(x))
+    .indexOf(b) + 1;
 
 /* an optional estimate for a step that waits for a tap (issues 248, 249): empty, what it counts as shows greyed. It is
    for the timeline and the routine's length; the workout still waits for the tap */
@@ -246,11 +275,16 @@ function estField(id, label, v, def, act, args = []) {
    cue and its length, and what else most steps change, always in view; the rest under More settings. Duplicate and Delete at the
    bottom, with the step's Position above them (the steps' order on a wide screen, where the step takes the rows' place in the panel) */
 function stepSheet(b) {
-  const i = cur.blocks.indexOf(b);
+  if (b.type === 'set') return setSheet(b);
+  const L = listOf(cur, b.id),
+    i = L.indexOf(b),
+    inSet = setOf(cur, b.id);
   const head = `<div class="shhead"><h2 id="edSheetT" class="shtitle" tabindex="-1">${stepTitle(b)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
   const named = `<div class="shtop"><div><label for="${b.id}-name">Name</label><input id="${b.id}-name" class="shname" value="${esc(b.name)}" ${does('input:setBV', b.id, 'name')}></div><p class="shsum" id="shSum">${sumLine(b)}</p></div>`;
-  const rest = b.type !== 'rest' ? dur(b.id, 'restAfter', b.restAfter, 'Rest after') : '';
-  const runs = choice('Runs in', `${b.id}-runs`, RUNS, runsOf(b), ['click:e2Runs', b.id]);
+  // the last step of a set: the rest between sets comes after it, so it has no Rest after of its own
+  const rest = !lastInSet(b) ? dur(b.id, 'restAfter', b.restAfter, 'Rest after') : '';
+  // in a set it runs when the set does
+  const runs = inSet ? '' : choice('Runs in', `${b.id}-runs`, RUNS, runsOf(b), ['click:e2Runs', b.id]);
   // empty: the routine's own, which the field shows greyed
   const count = num(b.id, 'tempo', b.tempo > 0 ? b.tempo : '', 'Seconds per count', 0.05, 0.05, {
     unit: 's',
@@ -292,7 +326,19 @@ function stepSheet(b) {
   }
   if (b.type === 'timed') {
     cue = `<div><label for="${b.id}-cue">Cue <span class="dh">· said at the start</span></label><textarea id="${b.id}-cue" class="shcue" rows="2" ${does('input:setBV', b.id, 'cue')}>${esc(b.cue)}</textarea></div>`;
-    body = dur(b.id, 'work', b.work, 'Length', 1);
+    // work, or a rest of its own with a name (Walk): shown and played as a rest (issue 158)
+    body =
+      dur(b.id, 'work', b.work, 'Length', 1) +
+      choice(
+        'It is',
+        `${b.id}-kind`,
+        [
+          ['work', 'Work'],
+          ['rest', 'Rest'],
+        ],
+        isRest(b) ? 'rest' : 'work',
+        ['click:e2Set', b.id, 'kind'],
+      );
     more = rest;
   }
   if (b.type === 'boxing') {
@@ -350,7 +396,6 @@ function stepSheet(b) {
       `<div id="vf-${b.id}">${vfNote(b)}</div>`;
     more = rest;
   }
-  if (b.type === 'rest') body = dur(b.id, 'work', b.work, 'Length', 1);
   const moreFold = fold(
     `${b.id}-moreT`,
     moreTitle(b),
@@ -361,9 +406,37 @@ function stepSheet(b) {
   // the step's place in time, Position (not Order: a boxing step's Order is its combos'), a line like Show's, with ‹ and › as on the timeline (left is earlier), named Move earlier
   // and Move later for a screen reader and as a tooltip; at the start or end the arrow looks switched off (issue 151
   // review, point 3); the title's number follows the move
-  const order = `<div class="shorder"><span class="lbl2" id="shOrdL">Position</span><div class="shmvs" role="group" aria-labelledby="shOrdL"><button type="button" class="shmv" id="shUp" aria-label="Move earlier" title="Move earlier" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', i, -1)}>${svgi('left', 20)}</button><button type="button" class="shmv" id="shDown" aria-label="Move later" title="Move later" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:mv', i, 1)}>${svgi('right', 20)}</button></div></div>`;
-  const foot = `<div class="shfoot"><button type="button" class="shq ib" id="shDup" ${does('click:dup', i)}>${svgi('copy', 18)}Duplicate</button>${remove('Delete', does('click:e2Del', i))}</div>`;
+  const order = position(b.id, i, L.length, inSet ? 'Position in these sets' : 'Position');
+  const foot = `<div class="shfoot"><button type="button" class="shq ib" id="shDup" ${does('click:dup', b.id)}>${svgi('copy', 18)}Duplicate</button>${remove('Delete', does('click:e2Del', b.id))}</div>`;
   return head + `<div class="shbody">${named}${cue}${body}${moreFold}${order}</div>` + foot;
+}
+// ‹ Move earlier, › Move later among the steps it is with (in a set: its steps)
+function position(id, i, n, label) {
+  return `<div class="shorder"><span class="lbl2" id="shOrdL">${label}</span><div class="shmvs" role="group" aria-labelledby="shOrdL"><button type="button" class="shmv" id="shUp" aria-label="Move earlier" title="Move earlier" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', id, -1)}>${svgi('left', 20)}</button><button type="button" class="shmv" id="shDown" aria-label="Move later" title="Move later" ${i >= n - 1 ? 'disabled' : ''} ${does('click:mv', id, 1)}>${svgi('right', 20)}</button></div></div>`;
+}
+/* a set's sheet (issue 158, as drawn in issue 158): how many sets, the rest between them, the rounds it runs in and the rest
+   after it; Ungroup puts its steps back as steps of their own. MOVED: the picked steps weren't next to each other, so
+   Add sets put them together; said once, in the sheet that opens */
+let MOVED = false;
+const setMoved = (v) => (MOVED = v);
+function setSheet(b) {
+  const i = cur.blocks.indexOf(b),
+    n = Math.max(1, b.count | 0);
+  const head = `<div class="shhead"><h2 id="edSheetT" class="shtitle" tabindex="-1">Sets</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
+  const moved = MOVED
+    ? '<p class="fhint" id="shMoved">The steps you picked weren’t next to each other, so they’re together now.</p>'
+    : '';
+  MOVED = false;
+  const count = `<div><span class="lbl2" id="${b.id}-cntL">Sets</span><div class="nstep" role="group" aria-labelledby="${b.id}-cntL"><button type="button" id="${b.id}-cntM" aria-label="One set fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2SetCount', b.id, -1)}>−</button><span class="nval"><input id="${b.id}-cnt" type="number" inputmode="numeric" min="1" step="1" value="${n}" aria-label="Sets" ${does('input:e2SetCountIn', b.id)}></span><button type="button" id="${b.id}-cntP" aria-label="One set more" ${does('click:e2SetCount', b.id, 1)}>+</button></div><p class="fhint">Its steps play this many times in a row.</p></div>`;
+  const body =
+    `<div class="shtop"><p class="shsum" id="shSum">${sumLine(b)}</p>${moved}</div>` +
+    count +
+    `<div>${dur(b.id, 'rest', b.rest, 'Rest between sets')}<p class="fhint">Between sets, none after the last.</p></div>` +
+    choice('Runs in', `${b.id}-runs`, RUNS, runsOf(b), ['click:e2Runs', b.id]) +
+    dur(b.id, 'restAfter', b.restAfter, 'Rest after these sets') +
+    position(b.id, i, cur.blocks.length, 'Position');
+  const foot = `<div class="shfoot"><button type="button" class="shq ib" id="shUngroup" ${does('click:e2Ungroup', b.id)}>${svgi('steps', 18)}Ungroup</button><button type="button" class="shq ib" id="shDup" ${does('click:dup', b.id)}>${svgi('copy', 18)}Duplicate</button>${remove('Delete', does('click:e2Del', b.id))}</div>`;
+  return head + `<div class="shbody">${body}</div>` + foot;
 }
 // the fold stays open while you change what's in it (the sheet is drawn again after some changes)
 const OPEN = new Set();
@@ -413,6 +486,11 @@ function resetSheets() {
 }
 export {
   estField,
+  setName,
+  setMoved,
+  stepNo,
+  isRest,
+  lastInSet,
   stepSheet,
   stepTitle,
   sumLine,

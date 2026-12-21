@@ -98,7 +98,21 @@ async function everyScreen(page, check) {
 
   await newRoutine(page);
   await page.locator('#e2Name').fill('Tap test');
-  for (const kind of ['Reps', 'Timed', 'Sequence', 'Boxing', 'Rest']) await addStep(page, kind);
+  for (const kind of ['Reps', 'Timed', 'Sequence', 'Boxing', 'Timed']) await addStep(page, kind);
+  // Add sets (#158): picking the steps, then the last two in a set with a rest between sets, and the set's sheet
+  await page.locator('#e2AddSets').click();
+  await page.locator('#e2List .olpk').nth(3).click();
+  await page.locator('#e2List .olpk').nth(4).click();
+  await check(page, '#edit');
+  await page.locator('#e2PickOk').click();
+  await page.locator('#edSheet input[id$="-rest"]').fill('0:20');
+  await page.locator('#edSheet input[id$="-rest"]').blur();
+  await check(page, '#edSheet');
+  await page.locator('#edSheet .shhead .shclose').click();
+  // the step adds of a set open
+  await page.getByRole('button', { name: 'Step in these sets' }).click();
+  await check(page, '#edit');
+  await page.locator('.olsetkinds').getByRole('button', { name: 'Cancel' }).click();
   // the editor (#152): the outline under its timeline, a step's sheet, adding a step
   await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');
@@ -390,7 +404,7 @@ test.describe('run screen on its side', () => {
         await page.goto('./');
         await newRoutine(page);
         await page.locator('#e2Name').fill('Side run');
-        for (const kind of ['Timed', 'Reps', 'Rest', 'Timed', 'Timed']) await addStep(page, kind);
+        for (const kind of ['Timed', 'Reps', 'Timed', 'Timed', 'Timed']) await addStep(page, kind);
         await startFromHome(page, 'Side run');
         await expect(page.locator('#run')).toHaveCSS('display', 'grid');
         const [stage, ctrl] = [

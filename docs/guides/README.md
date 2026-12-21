@@ -23,7 +23,7 @@ flowchart TD
   C -->|No| D{Punches called<br>out at random?}
   D -->|Yes| X[Boxing combos]
   D -->|No| E{A break?}
-  E -->|Yes| Z[Rest]
+  E -->|Yes| Z[Timed, set to Rest]
   E -->|No| T[Timed]
 ```
 
@@ -34,16 +34,18 @@ flowchart TD
 | [Sequence](sequence.md)    | A list of moves: a stretch, a mobility flow | After its last move                  | Each move by name                  | [Morning stretch](examples/sequence.json) |
 | [Boxing combos](boxing.md) | Shadow boxing, bag or pad rounds            | When the time is up                  | Combos called out, or their tones  | [Shadow boxing](examples/boxing.json)     |
 | [Rest](rest.md)            | A break with a name of its own: _Walk_      | When the time is up                  | The rest and what comes next       | [Run and walk](examples/rest.json)        |
+| [Sets](sets.md)            | A few steps several times in a row          | After the last set                   | Which set it is, then its steps    | [Strength sets](examples/sets.json)       |
 
 ### Which kind of rest?
 
-| You want                                 | Use                                                                   |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| A short breather after one step          | That step's **Rest after** (under More settings)                      |
-| A break that is part of the plan: _Walk_ | A [Rest](rest.md) step (in every round, the last one too)             |
-| A break between rounds, none at the end  | **Rest between rounds**, on the timeline                              |
-| To start the next part yourself          | Rest between rounds → **Wait for a tap** or **Tap before every step** |
-| A pause between the reps of one step     | **Breather between reps**, in a [Reps](reps.md) step                  |
+| You want                                 | Use                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| A short breather after one step          | That step's **Rest after** (under More settings)                       |
+| A break that is part of the plan: _Walk_ | A Timed step set to [Rest](rest.md) (in every round, the last one too) |
+| A break between sets of a few steps      | **Rest between sets**, in the [Sets](sets.md)                          |
+| A break between rounds, none at the end  | **Rest between rounds**, on the timeline                               |
+| To start the next part yourself          | Rest between rounds → **Wait for a tap** or **Tap before every step**  |
+| A pause between the reps of one step     | **Breather between reps**, in a [Reps](reps.md) step                   |
 
 ## Settings for the whole routine
 
@@ -51,6 +53,7 @@ flowchart TD
 - **Get ready** and **Rest between rounds**: tap them on the timeline to set their length.
 - **Then** (with Rest between rounds): _Go on_, _Wait for a tap_ before each next round, or _Tap before every step_.
   A wait counts as 10 seconds in the routine's length, or as long as **About how long each wait** says.
+- **Sets**: a few steps several times in a row inside a round, with a rest between them ([Sets](sets.md)).
 - **Runs in** (a step's More settings): _Round 1_ for a warm-up, _Last round_ for a finisher, _Every round_ for the rest.
 - **Seconds per count** (routine settings, _Logging and timing_): how long one count lasts in Reps and in combos. A step can set its own.
 - **Days** and **Part of day** (routine settings, _When_): when the routine shows up on Home.

@@ -3858,6 +3858,10 @@ pre.report {
   text-overflow: ellipsis;
   border-bottom: 2px solid var(--border-control);
 }
+/* the sets under the rounds (issue 158): each time through a set, its line in the routine's colour */
+.tlsets span {
+  border-bottom-color: var(--rc);
+}
 .tlmarks {
   position: relative;
   /* the labels, then a strip for the small marks under them; at least 24px tall, as a target to scrub (WCAG 2.5.8) */
@@ -4232,6 +4236,62 @@ pre.report {
 }
 .olempty {
   margin: var(--space-3) var(--space-2);
+}
+/* a set (issue 158): its row, then its steps beside a bracket in the routine's colour, the rest between sets and + Step
+   in these sets. Its rows are rows of the same list, 4 apart inside it and around it, so the list still reads as one
+   timeline: the bracket marks the set, not a gap (design/README.md) */
+.olsetin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-left: var(--space-3);
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--rc);
+}
+.olsethd .olbar {
+  background: none;
+}
+.olsetadd,
+.olsetkinds {
+  align-self: flex-start;
+  max-width: 100%;
+}
+/* large text on a phone: the label breaks onto a second line inside the bracket rather than running off the screen */
+.olsetadd {
+  white-space: normal;
+  text-align: start;
+}
+.olsetkinds {
+  flex-wrap: wrap;
+  gap: var(--button-row-gap);
+}
+/* Add sets: the steps as rows to tick, under a bar that says what to do, with Cancel and Done */
+.olpick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+}
+.olpick p {
+  margin: 0;
+}
+.olck {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--bg);
+  border: 2px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.olpk.on .olck {
+  background: var(--rc);
+  border-color: var(--rc);
 }
 /* press and hold a step to move it (issue 162, ui/drag.js): a step and its Rest after are one item. Lifted, it sits on
    a raised fill with a shadow, outlined in the routine's colour as in the drawing; a dashed slot shows where it lands.

@@ -115,7 +115,9 @@ const OLD = {
     { id: 'z', type: 'rest', name: 'Rest', work: 30, restAfter: 0, lastOnly: false },
   ],
 };
-test('a routine from the old editor opens with its rows and is stored unchanged', async ({ page }) => {
+test('a routine from the old editor opens with its rows; only its Rest block changes, to a timed rest (#158)', async ({
+  page,
+}) => {
   await page.evaluate((r) => localStorage.setItem('rf2_routines', JSON.stringify([r])), OLD);
   await page.reload();
   await openRoutine(page, 'Old one');
@@ -126,8 +128,16 @@ test('a routine from the old editor opens with its rows and is stored unchanged'
   await page.locator('#edit').getByTitle('Back').click();
   const r = await stored(page, 'Old one');
   const { upd, ...rest } = r;
-  // only its format version moves on (cv 4 adds optional fields, issue 249): nothing else in it changes
-  expect(rest).toEqual({ ...OLD, cv: 4 });
+  // its format version moves on (cv 4 adds optional fields, issue 249); cv 5 (#158) has no Rest blocks: this one ends
+  // every round, the last one too, where a Rest after isn't played, so it stays a step of its own, a timed rest
+  expect(rest).toEqual({
+    ...OLD,
+    cv: 5,
+    blocks: [
+      ...OLD.blocks.slice(0, 2),
+      { id: 'z', type: 'timed', kind: 'rest', name: 'Rest', work: 30, cue: '', restAfter: 0, lastOnly: false },
+    ],
+  });
 });
 
 // a new name stops at 40 characters, with the count from 30 on; a longer one stored before is kept whole (#220)
@@ -230,7 +240,7 @@ test('rounds, rest between rounds and what comes after still save', async ({ pag
   await expect.poll(() => page.evaluate(() => !(history.state && history.state.sheet))).toBe(true);
   await page.reload();
   const r = await stored(page, 'Rounds');
-  expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds', holdEst: 20, cv: 4 });
+  expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds', holdEst: 20, cv: 5 });
 });
 
 test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', async ({ page }) => {
@@ -252,6 +262,126 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
   expect(r.rounds).toBe(3);
   expect(r.blocks.map((b) => b.type)).toEqual(['timed', 'reps']);
   expect(r.blocks[1]).toMatchObject({ name: 'Reps', reps: 10, counts: 2 });
+});
+
+/* task 2 (#150, issue 158): put two steps into 2 sets with 20 s rest between them; on a computer it is task 7. The
+   set's rows are rows of the same list: 4px apart inside the set and around it, as every row (design/README.md: the
+   step list reads as one timeline); the bracket in the routine's colour, not a gap, marks the set */
+for (const [name, viewport] of [
+  ['a phone', null],
+  ['a computer (task 7)', { width: 1280, height: 800 }],
+])
+  test.describe(`task 2 on ${name}: two steps into 2 sets with 20 s rest between them`, () => {
+    if (viewport) test.use({ viewport });
+    test('Add sets, tick the steps, Done, set the rest; it plays and is stored as a set', async ({ page }) => {
+      await newRoutine(page);
+      await page.locator('#e2Name').fill('Task two');
+      await addStep(page, 'Timed');
+      await addStep(page, 'Reps');
+      await addStep(page, 'Timed');
+      await moreRounds(page, 1);
+      await page.getByRole('button', { name: 'Sets', exact: true }).click();
+      const picks = page.locator('#e2List').getByRole('checkbox');
+      await expect(picks).toHaveCount(3);
+      await expect(page.locator('#e2PickOk')).toBeDisabled();
+      await picks.nth(1).click();
+      await expect(picks.nth(1)).toHaveAttribute('aria-checked', 'true');
+      await picks.nth(2).click();
+      await page.locator('#e2PickOk').click();
+      // the set's sheet opens straight away, beside the preview on a computer
+      await expect(sheet(page).locator('#edSheetT')).toHaveText('Sets');
+      if (viewport) await expect(sheet(page)).not.toHaveJSProperty('matches', true);
+      await expect(sheet(page).getByRole('spinbutton', { name: 'Sets' })).toHaveValue('2');
+      await expect(sheet(page).locator('#shMoved')).toHaveCount(0); // they were next to each other
+      await sheet(page).getByLabel('Rest between sets', { exact: true }).fill('0:20');
+      await sheet(page).locator('.shhead .shclose').click();
+      // Get ready 0:10, then twice: Work 0:30 and 2 sets of (Reps 0:20, Work 0:30) with 0:20 between; 1:00 between rounds
+      await expect(page.locator('#e2Tot')).toHaveText('≈ 6:10');
+      await expect(page.locator('#e2Shape')).toHaveText('3 steps');
+      await expect(page.locator('#e2SetBands span')).toHaveText(['Set 1/2', 'Set 2/2', 'Set 1/2', 'Set 2/2']);
+      const set = page.locator('#e2List .olset');
+      await expect(set.locator('.olsethd')).toContainText('2 sets');
+      await expect(set.locator('.olsetin .olrow b')).toHaveText(['Reps', 'Work']);
+      await expect(set.locator('.olsetin')).toContainText('Rest between sets');
+      // one timeline: every row 4px from the next, in the set and around it
+      const gaps = await page.locator('#e2List').evaluate((L) => {
+        const R = [...L.querySelectorAll('.olrow, .olsetadd')].map((e) => e.getBoundingClientRect());
+        return R.slice(1).map((r, i) => Math.round(r.top - R[i].bottom));
+      });
+      expect(new Set(gaps)).toEqual(new Set([4]));
+      // the bracket is in the routine's colour, the same as the steps' bars
+      const [bracket, bar] = await Promise.all([
+        set.locator('.olsetin').evaluate((e) => getComputedStyle(e).borderLeftColor),
+        page
+          .locator('#e2List .olwork .olbar')
+          .first()
+          .evaluate((e) => getComputedStyle(e).backgroundColor),
+      ]);
+      expect(bracket).toBe(bar);
+      // a tile in the second set: the preview says which set and which step
+      await page.locator('#e2Tl .tls', { hasText: 'Reps' }).nth(1).click();
+      await expect(page.locator('#pvWhere')).toHaveText('Set 2/2 · Step 2 · Reps');
+      await page.locator('#edSheet .shhead .shclose').click();
+      await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+      const r = await stored(page, 'Task two');
+      expect(r.cv).toBe(5);
+      expect(r.blocks.map((b) => b.type)).toEqual(['timed', 'set']);
+      expect(r.blocks[1]).toMatchObject({ count: 2, rest: 20 });
+      expect(r.blocks[1].blocks.map((b) => b.type)).toEqual(['reps', 'timed']);
+    });
+  });
+
+test('sets: steps that weren’t next to each other move together; a step added to the set, ungroup', async ({
+  page,
+}) => {
+  await newRoutine(page);
+  await page.locator('#e2Name').fill('Apart');
+  await addStep(page, 'Timed');
+  await addStep(page, 'Reps');
+  await addStep(page, 'Sequence');
+  await page.getByRole('button', { name: 'Sets', exact: true }).click();
+  const picks = page.locator('#e2List').getByRole('checkbox');
+  await picks.nth(0).click();
+  await picks.nth(2).click();
+  await page.locator('#e2PickOk').click();
+  await expect(sheet(page).locator('#shMoved')).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'One set more' }).click();
+  await expect(sheet(page).getByRole('spinbutton', { name: 'Sets' })).toHaveValue('3');
+  await expect(sheet(page).getByRole('button', { name: 'One set more' })).toBeFocused();
+  await sheet(page).locator('.shhead .shclose').click();
+  await expect(page.locator('#e2List .olset .olsetin .olrow b')).toHaveText(['Work', 'Sequence']);
+  await expect(page.locator('#e2List > .olcard > .olitem:not(.olset) .olrow b')).toHaveText(['Reps']);
+  // + Step in these sets: a kind, and it opens at the end of the set's steps
+  await page.getByRole('button', { name: 'Step in these sets' }).click();
+  await page.locator('.olsetkinds').getByRole('button', { name: 'Boxing' }).click();
+  await expect(sheet(page).locator('#edSheetT')).toHaveText('Step 3');
+  // in a set a step runs when the set does: no Runs in of its own
+  await more(page);
+  await expect(sheet(page).getByRole('radiogroup', { name: 'Runs in' })).toHaveCount(0);
+  await sheet(page).locator('.shhead .shclose').click();
+  await expect(page.locator('#e2List .olset .olsetin .olrow b')).toHaveText(['Work', 'Sequence', 'Shadow boxing']);
+  // Ungroup: the steps back as steps of their own, where the set was
+  await page.locator('#e2List .olsethd').click();
+  await sheet(page).getByRole('button', { name: 'Ungroup' }).click();
+  await expect(page.locator('#e2List .olset')).toHaveCount(0);
+  await expect(page.locator('#e2List .olrow b')).toHaveText(['Work', 'Sequence', 'Shadow boxing', 'Reps']);
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  expect((await stored(page, 'Apart')).blocks.map((b) => b.type)).toEqual(['timed', 'seq', 'boxing', 'reps']);
+});
+
+test('a timed step can be a rest: shown and played as one, its name kept (#158)', async ({ page }) => {
+  await newRoutine(page);
+  await page.locator('#e2Name').fill('Walk');
+  await addStep(page, 'Timed');
+  await page.locator('#e2List .olrow').first().click();
+  await sheet(page).getByLabel('Name').fill('Walk');
+  await sheet(page).getByRole('radio', { name: 'Rest' }).click();
+  await expect(sheet(page).locator('#edSheetT')).toHaveText('Rest');
+  await sheet(page).locator('.shhead .shclose').click();
+  await expect(page.locator('#e2List .olrb')).toContainText('Walk');
+  await expect(page.locator('#e2Tl .tls.rest')).toHaveCount(1);
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  expect((await stored(page, 'Walk')).blocks[0]).toMatchObject({ type: 'timed', kind: 'rest', name: 'Walk' });
 });
 
 test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) => {

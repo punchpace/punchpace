@@ -14,8 +14,15 @@ const examples = readdirSync(new URL('examples/', dir)).filter((f) => f.endsWith
 const guides = readdirSync(dir).filter((f) => f.endsWith('.md'));
 
 describe('guide examples', () => {
-  it('has one per step type', () => {
-    expect(examples.sort()).toEqual(['boxing.json', 'reps.json', 'rest.json', 'sequence.json', 'timed.json']);
+  it('has one per step type, and one for sets', () => {
+    expect(examples.sort()).toEqual([
+      'boxing.json',
+      'reps.json',
+      'rest.json',
+      'sequence.json',
+      'sets.json',
+      'timed.json',
+    ]);
   });
   describe.each(examples)('%s', (f) => {
     const data = JSON.parse(read('examples/' + f));
@@ -33,6 +40,7 @@ describe('guide examples', () => {
       const is =
         {
           sequence: (b) => b.type === 'seq',
+          sets: (b) => b.type === 'set',
           rest: (b) => b.type === 'timed' && b.kind === 'rest',
         }[f.slice(0, -5)] || ((b) => b.type === f.slice(0, -5));
       expect(data.routines.some((r) => r.blocks.some(is))).toBe(true);

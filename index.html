@@ -329,7 +329,7 @@
                 <button class="ib" data-on="click:e2Add" data-args='["timed"]'><i data-ic="plus"></i>Timed</button>
                 <button class="ib" data-on="click:e2Add" data-args='["seq"]'><i data-ic="plus"></i>Sequence</button>
                 <button class="ib" data-on="click:e2Add" data-args='["boxing"]'><i data-ic="plus"></i>Boxing</button>
-                <button class="ib" data-on="click:e2Add" data-args='["rest"]'><i data-ic="plus"></i>Rest</button>
+                <button id="e2AddSets" class="ib" data-on="click:e2Pick"><i data-ic="repeat"></i>Sets</button>
               </div>
             </div>
             <div id="e2TlS" class="tlscroll">
@@ -337,6 +337,7 @@
                 <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
                 <!-- with more than one round: which round each stretch of tiles is -->
                 <div id="e2Bands" class="tlbands" aria-hidden="true"></div>
+                <div id="e2SetBands" class="tlbands tlsets" aria-hidden="true" hidden></div>
                 <div
                   id="e2Tl"
                   class="tlbar"

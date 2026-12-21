@@ -63,10 +63,16 @@ Held and let go without dragging, it stays lifted (`MOVING` in `ui/outline.js`, 
 A hint under the steps says how, for touch or a mouse.
 A step's panel starts with its name, a timed step's then with its cue (Name, Cue, Length), and Duplicate and Delete sit at the bottom of every step's panel.
 
+Sets (issue 158): the Sets chip in the timeline's heading puts the step list in pick mode (`PICK` in `ui/outline.js`: a checkbox per row, a bar with Cancel and Done); Done calls `group` in `core/routine.js`, which moves ticked steps that weren't next to each other under the first one, and opens the set's sheet (`setSheet` in `ui/sheets.js`: Sets, Rest between sets, Runs in, Rest after these sets, Position, Ungroup), with a one-time note when steps moved.
+In the list a set is one `.olitem.olset`: a header row, then its steps in `.olsetin` (bracketed by a left border in `--rc`), a Rest between sets row and Step in these sets (`e2AddIn`).
+A step in a set has no Runs in (it follows the set) and its last step no Rest after (the rest between sets comes there).
+Each pass of a set is marked above its tiles (`#e2SetBands`), and the preview says _Set j/n_.
+A Timed step's sheet has It is: Work / Rest (`kind`); a rest is an unnumbered rest row, as Rest blocks were before v5.
+
 Routines have no icon on screen (#188); the `icon` field stays in the format and sync.
 
-`test/e2e/editor.test.js` covers the editor: it passes tasks 1, 3, 4, 5 and 6 of the editor test (#150) and matches the Focus board (name, settings and notes card, numbered rows in the routine's colour, chips).
+`test/e2e/editor.test.js` covers the editor: it passes tasks 1 to 7 of the editor test (#150; task 2, sets, on a phone and as task 7 on a computer, with 4px between every row of the list) and matches the Focus board (name, settings and notes card, numbered rows in the routine's colour, chips).
 A step moves by press and hold and drag (a quick swipe doesn't lift it), by a mouse drag on a computer, and with ↑ ↓ and Done once held; reduce motion and 44px taps are checked.
 The preview plays with sound only once Sound is on, and pausing or moving the playhead stops the voice.
-Each kind of step's sheet and Routine settings save what they change; a routine the old editor saved opens with its rows and is stored unchanged; it works with only the keyboard.
+Each kind of step's sheet and Routine settings save what they change; a routine the old editor saved opens with its rows and is stored as v5 (its Rest block a timed rest), playing the same; it works with only the keyboard.
 On a computer and a phone turned sideways it checks the Focus board: a step (opened from the timeline, in the Name, Cue, Length order) and Routine settings in the panel beside the preview, the timeline across the bottom, and with nothing open the settings card and the step rows in the panel, a row opening its step there.
