@@ -1446,11 +1446,15 @@ test.describe('moving a step on a computer', () => {
     await page.reload();
     await openRoutine(page, 'Move');
     await expect(page.locator('.olhint')).toHaveText('Click a step to open it, drag it to move it.');
+    // a click opens a step, so its row shows the pointer of anything you click; the grabbing hand only while it moves
+    const row = page.locator('#e2List .olitem', { hasText: 'Push-ups' }).locator('.olrow').first();
+    expect(await row.evaluate((e) => getComputedStyle(e).cursor)).toBe('pointer');
     const a = await mid(page.locator('#e2List .olitem', { hasText: 'Push-ups' })),
       c = await mid(page.locator('#e2List .olitem', { hasText: 'Warm-up' }));
     await page.mouse.move(a.x, a.y);
     await page.mouse.down();
     for (let y = a.y; y > c.b.y + 4; y -= 8) await page.mouse.move(a.x, y);
+    expect(await row.evaluate((e) => getComputedStyle(e).cursor)).toBe('grabbing');
     await page.mouse.up();
     await expect.poll(() => stepNames(page)).toEqual(['Push-ups', 'Warm-up', 'Plank', 'Burpees']);
     await expect(sheet(page)).not.toBeVisible();

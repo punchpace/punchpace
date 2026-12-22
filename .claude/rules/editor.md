@@ -57,7 +57,7 @@ From 48em wide (#156; the Focus board since #151) the editor fills the screen an
 - the timeline across the bottom, framed by lines rather than cards.
 
 The Position line in a step's panel (‹ Move earlier, › Move later) changes the order, and is the keyboard way.
-Press and hold a step's row to move it (#162), its Rest after with it (one `.olitem`); a mouse drags it right away.
+Press and hold a step's row to move it (#162), its Rest after with it (one `.olitem`); a mouse drags it right away (its row shows the pointer, as a click opens it, and the grabbing hand while it moves).
 The drag is `sortable` in `ui/drag.js`, shared with the Routines page; each place it would land is said in `#e2MoveSay`.
 Held and let go without dragging, it stays lifted (`MOVING` in `ui/outline.js`, `.held`) with a bar under the steps (`.e2move`): ↑ ↓ and Done (or Esc).
 A hint under the steps says how, for touch or a mouse.

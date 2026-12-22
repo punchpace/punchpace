@@ -4375,10 +4375,9 @@ pre.report {
   margin-top: 0;
   padding-block: 0;
 }
+/* a step's row shows the pointer of anything you click, as a click opens it; the hint under the list says a drag moves
+   it, and the grabbing hand shows once one does */
 @media (hover: hover) and (pointer: fine) {
-  #e2List .olitem .olrow {
-    cursor: grab;
-  }
   #e2List.sorting .olrow {
     cursor: grabbing;
   }
