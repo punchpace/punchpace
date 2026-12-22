@@ -144,10 +144,8 @@ function renderOutline() {
     if (b.type === 'set') {
       const L = b.blocks || [];
       const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
-      /* the set's row (its sheet) with the repeat icon where a step has its number, then its steps, the rest between
-         sets and + Step in these sets, all beside one quiet bracket (.olsetb). The numbers stay in one column and the
-         names line up with the other steps' */
-      list.push('<div class="olsetb">');
+      /* the set's row (its sheet) with the repeat icon where a step has its number, then its steps indented under it
+         beside a line that hangs from the icon, the rest between sets and + Step in these sets */
       list.push(
         row(
           `b:${b.id}`,
@@ -174,7 +172,7 @@ function renderOutline() {
           ),
         );
       if (!PICK) list.push(addIn(b));
-      list.push('</div></div>');
+      list.push('</div>');
       if (b.restAfter > 0) list.push(afterRow(b));
     } else list.push(stepRows(b, null, false));
     list.push('</div>');

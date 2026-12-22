@@ -4237,25 +4237,28 @@ pre.report {
 .olempty {
   margin: var(--space-3) var(--space-2);
 }
-/* a set (issue 158): its row, then its steps, the rest between sets and + Step in these sets, beside one bracket. Its
-   rows are rows of the same list, 4 apart inside it and around it, so the list still reads as one timeline: the bracket
-   marks the set, not a gap (design/README.md). The bracket is the routine's colour, lighter than the steps' bars, so
-   the bars stay the strongest marks; the numbers stay in one column, the set's row and its + have an icon there */
-.olsetb,
+/* a set (issue 158): its row, with the repeat icon where a step has its number, then its steps indented under it,
+   the rest between sets and + Step in these sets. Its rows are rows of the same list, 4 apart inside it and around it,
+   so the list still reads as one timeline: a line, not a gap, marks the set (design/README.md). The line is as thick
+   as the steps' bars and in their colour; it starts under the icon, at the icon's middle, and ends where the last
+   row's text does, so it reads as coming from the set's row */
 .olsetin {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-}
-.olsetb {
+  --icon: 16px; /* the repeat icon, which the line hangs from */
   position: relative;
+  padding-left: var(--space-6);
 }
-.olsetb::before {
+.olsetin::before {
   position: absolute;
-  inset: var(--space-2) auto var(--space-2) 0;
-  width: 2px;
+  /* from 4 under the icon (centred in its 44px row, which ends 4 above this box) to the last row's text */
+  top: calc((var(--icon) - var(--size-target)) / 2);
+  bottom: var(--space-3);
+  left: calc(1px + var(--space-3) + var(--icon) / 2 - 1.5px); /* the row's border and padding, then half the icon */
+  width: 3px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--rc) 50%, transparent);
+  background: var(--rc);
   content: '';
 }
 .olsethd .olbar,

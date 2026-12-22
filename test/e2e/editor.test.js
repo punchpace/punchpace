@@ -309,7 +309,7 @@ for (const [name, viewport] of [
         return R.slice(1).map((r, i) => Math.round(r.top - R[i].bottom));
       });
       expect(new Set(gaps)).toEqual(new Set([4]));
-      // the numbers stay in one column and the names line up, in the set and out of it
+      // the set's steps indented under its row, their numbers in a column of their own
       const lefts = (sel) =>
         page
           .locator('#e2List')
@@ -319,18 +319,30 @@ for (const [name, viewport] of [
             ],
             sel,
           );
-      expect(await lefts('.olwork .olno')).toHaveLength(1);
-      expect(await lefts('.olrow .grow')).toHaveLength(1);
-      // the bracket is the routine's colour, lighter than the steps' bars so they stay the strongest marks
-      const [bracket, bar] = await Promise.all([
-        set.locator('.olsetb').evaluate((e) => getComputedStyle(e, '::before').backgroundColor),
-        page
-          .locator('#e2List .olwork .olbar')
-          .first()
-          .evaluate((e) => getComputedStyle(e).backgroundColor),
-      ]);
-      expect(bracket).toMatch(/^(color\(srgb|rgba)/);
-      expect(bracket).not.toBe(bar);
+      const [inner, outer] = [await lefts('.olsetin .olwork .olno'), await lefts('.olitem:not(.olset) .olwork .olno')];
+      expect(inner).toHaveLength(1);
+      expect(outer).toHaveLength(1);
+      expect(inner[0]).toBeGreaterThan(outer[0]);
+      // the line beside them is as thick as the steps' bars and in their colour, under the middle of the repeat icon
+      const line = await set.locator('.olsetin').evaluate((e) => {
+        const st = getComputedStyle(e, '::before'),
+          r = e.getBoundingClientRect();
+        return {
+          width: st.width,
+          color: st.backgroundColor,
+          mid: r.left + parseFloat(st.left) + parseFloat(st.width) / 2,
+        };
+      });
+      const bar = await page
+        .locator('#e2List .olwork .olbar')
+        .first()
+        .evaluate((e) => ({ width: getComputedStyle(e).width, color: getComputedStyle(e).backgroundColor }));
+      expect({ width: line.width, color: line.color }).toEqual(bar);
+      const icon = await set.locator('.olsethd .olno svg').evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.left + r.width / 2;
+      });
+      expect(Math.abs(line.mid - icon)).toBeLessThan(1);
       // a tile in the second set: the preview says which set and which step
       await page.locator('#e2Tl .tls', { hasText: 'Reps' }).nth(1).click();
       await expect(page.locator('#pvWhere')).toHaveText('Set 2/2 · Step 2 · Reps');
