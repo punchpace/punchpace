@@ -113,6 +113,10 @@ async function everyScreen(page, check) {
   await page.getByRole('button', { name: 'Step in these sets' }).click();
   await check(page, '#edit');
   await page.locator('.olsetkinds').getByRole('button', { name: 'Cancel' }).click();
+  // the set folded to its row (issue 324), then open again
+  await page.locator('#e2List .olfold').click();
+  await check(page, '#edit');
+  await page.locator('#e2List .olfold').click();
   // the editor (#152): the outline under its timeline, a step's sheet, adding a step
   await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');

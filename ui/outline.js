@@ -50,6 +50,23 @@ const runs = (b) => (b.firstOnly ? ' · round 1 only' : b.lastOnly ? ' · last r
 // which outline row a timeline part lights up: a step's, its Rest after's, a set's rest between sets (its row), …
 const keyOf = (p) => (p.bid ? 'b:' + p.bid : p.after ? 'a:' + p.after : p.sid ? 's:' + p.sid : p.kind);
 
+/* folded sets (issue 324): a view setting this device remembers (S.fold, rf2_set; not synced, not in the routine).
+   Set ids are unique, so one list serves every routine; it keeps the latest 100 */
+const folded = (id) => (S.fold || []).includes(id);
+function foldSet(id, on) {
+  const L = (S.fold || []).filter((x) => x !== id);
+  S.fold = on ? [...L, id].slice(-100) : L;
+  store(localStorage, 'rf2_set', JSON.stringify(S));
+}
+function e2Fold(sid) {
+  foldSet(sid, !folded(sid));
+  renderOutline();
+  const b = document.getElementById(`${sid}-fold`);
+  if (b) b.focus();
+}
+// a part in a folded set has no row of its own: the set's row stands for it
+const rowKey = (p) => (p.sid && folded(p.sid) ? 'b:' + p.sid : keyOf(p));
+
 /* the settings and notes card: what the routine's settings say, in its colour (core/about.js) */
 function renderAbout() {
   const a = aboutRoutine(cur, { parts: partsOn() });
@@ -144,19 +161,30 @@ function renderOutline() {
     if (b.type === 'set') {
       const L = b.blocks || [];
       const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
-      /* the set's row (its sheet) with the repeat icon where a step has its number, then its steps indented under it
-         beside a line that hangs from the icon, the rest between sets and + Step in these sets */
+      /* the set's row: a fold button where a step has its number (issue 324), then the row itself (its sheet) with the
+         repeat icon where a step has its bar. Two buttons side by side, as a button can't hold another. Folded, the
+         row says what's in the set; open, its steps are indented under it beside a line that hangs from the fold
+         button, then the rest between sets and + Step in these sets */
+      const f = folded(b.id),
+        name = SH.setName(b),
+        inside = f
+          ? `<span class="muted fs-sm">${[
+              L.map((c) => esc(c.name || 'Rest')).join(', '),
+              +b.rest > 0 ? `${mmss(b.rest)} between` : '',
+              runs(b) ? runs(b).slice(3) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}</span>`
+          : when;
       list.push(
-        row(
-          `b:${b.id}`,
-          svgi('repeat', 16),
-          'olsethd',
-          `<b>${SH.setName(b)}</b>${when}`,
-          (hasEstimate(b) ? '~' : '') + time(bDur(b, cur)),
-          does('click:edSheet', 'step', b.id),
-          PICK ? ' disabled' : '',
-        ),
+        `<div class="olsethw"><button type="button" class="ghost olfold" id="${b.id}-fold" aria-expanded="${!f}" aria-label="${f ? 'Unfold' : 'Fold'} ${name}" ${does('click:e2Fold', b.id)}${PICK ? ' disabled' : ''}>${svgi(f ? 'right' : 'down', 16)}</button><button class="olrow olsethd" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}${PICK ? ' disabled' : ''}><span class="olrep">${svgi('repeat', 16)}</span><span class="grow"><b>${name}</b>${inside}</span><span class="tnum">${(hasEstimate(b) ? '~' : '') + time(bDur(b, cur))}</span><span class="olgo">${svgi('right', 16)}</span></button></div>`,
       );
+      if (f) {
+        no += L.filter((c) => !SH.isRest(c)).length; // the steps after it keep their numbers
+        if (b.restAfter > 0) list.push(afterRow(b));
+        list.push('</div>');
+        return;
+      }
       list.push(`<div class="olsetin" role="group" aria-label="${SH.setName(b)}">`);
       L.forEach((c, ci) => list.push(stepRows(c, b, ci === L.length - 1)));
       if (+b.rest > 0)
@@ -546,7 +574,7 @@ let NOW = ''; // the key (data-k) of the row marked
 function markNow(again, on) {
   const d = drawing(),
     p = PARTS[atDrawing(d.spans, pvShare() * d.all).i],
-    k = p ? keyOf(p) : '';
+    k = p ? rowKey(p) : ''; // playing through a folded set marks its row and leaves it folded
   if (k === NOW && !again) return;
   NOW = k;
   let at = null;
@@ -681,6 +709,11 @@ function tlKey(el, e) {
 // also holds a wait for a tap between rounds)
 function openPart(p) {
   if (!p) return;
+  // a tap on a tile of a folded set opens the set, so the step it points at is in view
+  if (p.sid && folded(p.sid)) {
+    foldSet(p.sid, false);
+    renderOutline();
+  }
   const [kind, id] = p.bid
     ? ['step', p.bid]
     : p.after
@@ -1195,4 +1228,5 @@ export {
   e2PickEnd,
   e2AddIn,
   e2AddTo,
+  e2Fold,
 };

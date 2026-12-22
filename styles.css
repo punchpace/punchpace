@@ -4237,37 +4237,57 @@ pre.report {
 .olempty {
   margin: var(--space-3) var(--space-2);
 }
-/* a set (issue 158): its row, with the repeat icon where a step has its number, then its steps indented under it,
-   the rest between sets and + Step in these sets. Its rows are rows of the same list, 4 apart inside it and around it,
-   so the list still reads as one timeline: a line, not a gap, marks the set (design/README.md). The line is as thick
-   as the steps' bars and in their colour; it starts under the icon, at the icon's middle, and ends where the last
-   row's text does, so it reads as coming from the set's row */
+/* a set (issue 158): its row, then its steps indented under it, the rest between sets and + Step in these sets. Its
+   rows are rows of the same list, 4 apart inside it and around it, so the list still reads as one timeline: a line,
+   not a gap, marks the set (design/README.md). The line is as thick as the steps' bars and in their colour; it starts
+   under the fold button's chevron, at its middle, and ends where the last row's text does, so it reads as coming from
+   the set's row. The row is two buttons (issue 324): the fold button, an icon button where a step has its number, and
+   the row itself, with the repeat icon where a step has its bar */
+.olsethw {
+  display: flex;
+  align-items: center;
+}
+.olfold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: var(--size-target);
+  padding: 0;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.olsethw .olsethd {
+  flex: 1;
+  min-width: 0;
+  /* its own padding, as every row has, so its hover fill doesn't run into the icon */
+}
+.olrep {
+  display: flex;
+  flex: none;
+  color: var(--rc);
+}
 .olsetin {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  --icon: 16px; /* the repeat icon, which the line hangs from */
+  --icon: 16px; /* the chevron, which the line hangs from */
+  --line: calc(var(--size-target) / 2 - 1.5px); /* the line's left edge: the middle of the fold button */
   position: relative;
-  padding-left: var(--space-6);
+  padding-left: calc(var(--line) + 3px + var(--space-2)); /* the rows start 8 after the line, their hover fill too */
 }
 .olsetin::before {
   position: absolute;
-  /* from 4 under the icon (centred in its 44px row, which ends 4 above this box) to the last row's text */
+  /* from 4 under the chevron (centred in its 44px row, which ends 4 above this box) to the last row's text */
   top: calc((var(--icon) - var(--size-target)) / 2);
   bottom: var(--space-3);
-  left: calc(1px + var(--space-3) + var(--icon) / 2 - 1.5px); /* the row's border and padding, then half the icon */
+  left: var(--line);
   width: 3px;
   border-radius: var(--radius-sm);
   background: var(--rc);
   content: '';
 }
-.olsethd .olbar,
 .oladd .olbar {
   background: none;
-}
-.olsethd .olno {
-  display: flex;
-  color: var(--rc);
 }
 .oladd {
   color: var(--text-muted);

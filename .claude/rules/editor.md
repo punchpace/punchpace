@@ -64,14 +64,17 @@ A hint under the steps says how, for touch or a mouse.
 A step's panel starts with its name, a timed step's then with its cue (Name, Cue, Length), and Duplicate and Delete sit at the bottom of every step's panel.
 
 Sets (issue 158): the Sets chip in the timeline's heading puts the step list in pick mode (`PICK` in `ui/outline.js`: a checkbox per row, a bar with Cancel and Done); Done calls `group` in `core/routine.js`, which moves ticked steps that weren't next to each other under the first one, and opens the set's sheet (`setSheet` in `ui/sheets.js`: Sets, Rest between sets, Runs in, Rest after these sets, Position, Ungroup), with a one-time note when steps moved.
-In the list a set is one `.olitem.olset`: its row (the repeat icon in the number column), then its steps, a Rest between sets row and a quiet Step in these sets row (`e2AddIn`) in `.olsetin`, its steps indented under its row beside a line that hangs from the icon (`.olsetin::before`, as thick as the steps' bars and in their colour).
+In the list a set is one `.olitem.olset`: its row (see folding below), then its steps, a Rest between sets row and a quiet Step in these sets row (`e2AddIn`) in `.olsetin`, its steps indented under its row beside a line that hangs from the fold button's chevron (`.olsetin::before`, as thick as the steps' bars and in their colour), 8px clear of the rows' hover fill.
+A set folds down to its row (issue 324): its row is two buttons side by side, the fold button (`.olfold`, a chevron where a step has its number, `e2Fold`) and the row itself (the Sets sheet, the repeat icon where a step has its bar), and the line beside its steps hangs from the chevron.
+Folded, the row lists its steps and the rest between sets, and the steps after it keep their numbers; this device remembers it (`S.fold`, set ids in `rf2_set`, not synced and not in the routine).
+Playing through a folded set marks its row (`rowKey`) and leaves it folded; a tap on one of its tiles opens it (`openPart`).
 A step in a set has no Runs in (it follows the set) and its last step no Rest after (the rest between sets comes there).
 Each pass of a set is marked above its tiles (`#e2SetBands`), and the preview says _Set j/n_.
 A Timed step's sheet has It is: Work / Rest (`kind`); a rest is an unnumbered rest row, as Rest blocks were before v5.
 
 Routines have no icon on screen (#188); the `icon` field stays in the format and sync.
 
-`test/e2e/editor.test.js` covers the editor: it passes tasks 1 to 7 of the editor test (#150; task 2, sets, on a phone and as task 7 on a computer, with 4px between every row of the list) and matches the Focus board (name, settings and notes card, numbered rows in the routine's colour, chips).
+`test/e2e/editor.test.js` covers the editor: it passes tasks 1 to 7 of the editor test (#150; task 2, sets, on a phone and as task 7 on a computer, with 4px between every row of the list; a set folds and opens by tap and keyboard, is remembered, and a tile tap opens it) and matches the Focus board (name, settings and notes card, numbered rows in the routine's colour, chips).
 A step moves by press and hold and drag (a quick swipe doesn't lift it), by a mouse drag on a computer, and with ↑ ↓ and Done once held; reduce motion and 44px taps are checked.
 The preview plays with sound only once Sound is on, and pausing or moving the playhead stops the voice.
 Each kind of step's sheet and Routine settings save what they change; a routine the old editor saved opens with its rows and is stored as v5 (its Rest block a timed rest), playing the same; it works with only the keyboard.
