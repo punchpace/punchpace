@@ -2,17 +2,17 @@
   "routines": [
     {
       "id": "guide-rest",
-      "cv": 4,
+      "cv": 5,
       "name": "Run and walk",
       "icon": "trending",
       "color": "green",
       "rounds": 6,
       "rest": 0,
       "prep": 10,
-      "notes": "Six times: run, then walk. The walk is a Rest step, so it's said and shown as rest.",
+      "notes": "Six times: run, then walk. The walk is a timed step set to Rest, so it's said and shown as rest.",
       "blocks": [
         { "id": "b-run", "type": "timed", "name": "Run", "work": 60, "cue": "Run, easy pace" },
-        { "id": "b-walk", "type": "rest", "name": "Walk", "work": 90 }
+        { "id": "b-walk", "type": "timed", "kind": "rest", "name": "Walk", "work": 90 }
       ]
     }
   ]

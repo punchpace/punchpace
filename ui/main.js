@@ -127,6 +127,11 @@ import {
   SHEET_ACTS,
   closeSheet,
   e2Add,
+  e2AddIn,
+  e2AddTo,
+  e2Pick,
+  e2PickTog,
+  e2PickEnd,
   e2Del,
   e2HoldSet,
   e2UndoIt,
@@ -170,6 +175,10 @@ plainActs({
   e2UndoIt,
   e2MoveBy,
   e2MoveDone,
+  e2Pick,
+  e2PickTog,
+  e2PickEnd,
+  e2AddIn,
   pvToggle,
   pvSound,
   tlZoom,
@@ -256,6 +265,7 @@ acts({
     nameCount();
   },
   e2Add: (el, e, t) => e2Add(t, el),
+  e2AddTo: (el, e, sid, t) => e2AddTo(sid, t, el),
   e2RoundsIn: (el) => e2RoundsIn(el),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {

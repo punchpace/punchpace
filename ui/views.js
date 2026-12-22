@@ -1,7 +1,7 @@
 /* Home screen (today), the Routines page, routing between views, parts of the day (Settings) and press and hold to
    reorder. */
 import { does } from './actions.js';
-import { isNewer, norm, uid } from '../core/routine.js';
+import { allSteps, isNewer, norm, uid } from '../core/routine.js';
 import { TEMPLATES, fromTemplate } from '../core/templates.js';
 import {
   DN,
@@ -470,7 +470,7 @@ function renderRoutines() {
       ? arc
           .map(
             (r) => `<div class="card rcard arch ${rc(r.color)}">${dotHtml()}
-   <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}><b>${esc(r.name)}</b><span class="muted">${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${r.blocks.length} block${r.blocks.length !== 1 ? 's' : ''}</span></button>
+   <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}><b>${esc(r.name)}</b><span class="muted">${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${allSteps(r).length} step${allSteps(r).length !== 1 ? 's' : ''}</span></button>
    <button ${does('click:setArchived', r.id, false)}>Unarchive</button></div>`,
           )
           .join('')

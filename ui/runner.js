@@ -655,9 +655,13 @@ function stepUI() {
   run.classList.toggle('calls', !!(s.boxing || s.seq));
   showCall(s.seq ? s.label : X.ct, false);
   // beside the bar: the step of the workout, and the round only when there's more than one
+  // and in a set, which time through it (issue 158)
+  const inSet = s.set ? `Set ${s.set}/${s.sets}` : '';
   rRound.textContent = bar
-    ? `${i + 1} / ${X.steps.length}${X.r.rounds > 1 ? ` · Round ${s.round}/${X.r.rounds}` : ''}`
-    : `Round ${s.round}/${X.r.rounds}`;
+    ? [`${i + 1} / ${X.steps.length}`, X.r.rounds > 1 ? `Round ${s.round}/${X.r.rounds}` : '', inSet]
+        .filter(Boolean)
+        .join(' · ')
+    : [X.r.rounds > 1 || !inSet ? `Round ${s.round}/${X.r.rounds}` : '', inSet].filter(Boolean).join(' · ');
   next.textContent = n
     ? n.type === 'wait'
       ? n.seq

@@ -1,6 +1,9 @@
 /* The routine editor. */
 import { does } from './actions.js';
 import {
+  allSteps,
+  findB,
+  listOf,
   bDur,
   hasEstimate,
   holdMode,
@@ -146,7 +149,8 @@ const BT = {
   timed: [svgi('timer', 18), 'Timed', 'red'],
   seq: [svgi('steps', 18), 'Sequence', 'purple'],
   boxing: [svgi('glove', 18), 'Boxing combos', 'blue'],
-  rest: [svgi('moon', 18), 'Rest', 'green'],
+  rest: [svgi('moon', 18), 'Rest', 'green'], // a timed step that rests (kind rest)
+  set: [svgi('repeat', 18), 'Sets', 'teal'],
 };
 let EDBACK = 'lib'; // where the editor's Back goes: home, the Routines page or the week it was opened from
 function newRoutine(from) {
@@ -434,7 +438,7 @@ function cueInfo(b) {
   return `<span class="${ok ? 'ok' : 'warn'}">${svgi(ok ? 'check' : 'alert', 14, 2.5)} ${msg}</span>`;
 }
 function setB(id, k, v) {
-  const b = cur.blocks.find((b) => b.id === id);
+  const b = findB(cur, id);
   if (!b) {
     renderBlocks();
     return;
@@ -452,7 +456,7 @@ function setB(id, k, v) {
   summary();
 }
 function setRun(id, v) {
-  const b = cur.blocks.find((b) => b.id === id);
+  const b = findB(cur, id);
   if (!b) {
     renderBlocks();
     return;
@@ -462,25 +466,41 @@ function setRun(id, v) {
   b.lastOnly = v === 'last';
   summary();
 }
-/* adds a block at the end (or at index at); returns its id */
-function addBlock(t, at) {
-  const b = newBlock(t, uid());
-  cur.blocks.splice(at == null ? cur.blocks.length : at, 0, b);
+/* adds a step at the end of the routine, or of a set's steps (into: the set's id); returns its id */
+function addBlock(t, into) {
+  const b = newBlock(t, uid()),
+    s = into && findB(cur, into);
+  (s && s.type === 'set' ? s.blocks : cur.blocks).push(b);
   renderBlocks();
   return b.id;
 }
-function mv(i, d) {
-  const j = i + d;
-  if (j < 0 || j >= cur.blocks.length) return;
-  [cur.blocks[i], cur.blocks[j]] = [cur.blocks[j], cur.blocks[i]];
+/* a step or a set a place earlier (-1) or later (1), among the steps it is with: the routine's, or its set's */
+function mv(id, d) {
+  const L = listOf(cur, id),
+    i = L.findIndex((b) => b.id === id),
+    j = i + d;
+  if (i < 0 || j < 0 || j >= L.length) return;
+  [L[i], L[j]] = [L[j], L[i]];
   renderBlocks();
 }
-function dup(i) {
-  cur.blocks.splice(i + 1, 0, { ...cur.blocks[i], id: uid() });
+// a copy right after it; a set's copy has copies of its steps
+function dup(id) {
+  const L = listOf(cur, id),
+    i = L.findIndex((b) => b.id === id);
+  if (i < 0) return;
+  const c = JSON.parse(JSON.stringify(L[i]));
+  c.id = uid();
+  if (c.type === 'set') c.blocks.forEach((x) => (x.id = uid()));
+  L.splice(i + 1, 0, c);
   renderBlocks();
 }
-function rm(i) {
-  cur.blocks.splice(i, 1);
+// a set whose last step goes, goes with it
+function rm(id) {
+  const L = listOf(cur, id),
+    i = L.findIndex((b) => b.id === id);
+  if (i < 0) return;
+  L.splice(i, 1);
+  if (L !== cur.blocks && !L.length) cur.blocks = cur.blocks.filter((b) => b.blocks !== L);
   renderBlocks();
 }
 function readHead() {
@@ -573,7 +593,7 @@ function renderSnd() {
   eSndBox.innerHTML = o ? sndForm(o, 'R') : '';
 }
 function playCombo(id, n) {
-  const b = cur && cur.blocks.find((x) => x.id === id),
+  const b = cur && findB(cur, id),
     l =
       b &&
       (b.combos || '')
@@ -604,19 +624,19 @@ function playCombo(id, n) {
       if (r) {
         say(tx, true, false, { call: true, rate: r, force: true });
         beep(1500, 0.05, 'square', 0.4);
-      } else comboTones(l, cl, toneMap(cur.blocks), ac().currentTime + 0.05, true);
+      } else comboTones(l, cl, toneMap(allSteps(cur)), ac().currentTime + 0.05, true);
     });
 } // editor ▶: as set under Calls (voice, faster voice or tones; silent when muted, like everything else)
 function poolPreview(id) {
   return withSnd(cur, () => poolPreview0(id));
 } // with this routine's sound & voice
 function poolPreview0(id) {
-  const b = cur && cur.blocks.find((x) => x.id === id);
+  const b = cur && findB(cur, id);
   if (!b) return '';
   const cl = b.tempo > 0 ? b.tempo : cur.sec || 1,
     vo = vEd() && b.vfit !== 'tones',
     g = Math.max(0, +b.minGap || 0),
-    tm = toneMap(cur.blocks);
+    tm = toneMap(allSteps(cur));
   const L = (b.combos || '')
     .split('\n')
     .map((x) => x.trim())
@@ -639,12 +659,12 @@ function poolPreview0(id) {
 }
 function pvUpd(id) {
   if (cur)
-    cur.blocks.forEach((x) => {
+    allSteps(cur).forEach((x) => {
       const e = x.type === 'boxing' && document.getElementById('pv-' + x.id);
       if (e) e.innerHTML = poolPreview(x.id);
     }); // all: a routine's moves share their tones
   const n = document.getElementById('vf-' + id),
-    b = cur && cur.blocks.find((x) => x.id === id);
+    b = cur && findB(cur, id);
   if (n && b) n.innerHTML = vfNote(b);
   const q = b && b.type === 'seq' && document.getElementById('sq-' + id);
   if (q) q.innerHTML = seqInfo(b);
@@ -652,7 +672,7 @@ function pvUpd(id) {
 function vfAll() {
   if (!cur) return;
   pvUpd();
-  cur.blocks.forEach((b) => {
+  allSteps(cur).forEach((b) => {
     const n = document.getElementById('vf-' + b.id);
     if (n) n.innerHTML = vfNote(b);
   });

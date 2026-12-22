@@ -613,14 +613,16 @@ function enterSound(s, name, bg) {
     say(waitTx(s));
   } else if (s.kind === 'work') {
     if (!bg) beep(1046, 0.25, 'square', 0.6);
+    // the first step of a time through a set says which set first (issue 158)
     say(
-      s.type === 'reps'
-        ? `${s.label}. ${s.reps} ${ph('reps')}`
-        : s.boxing
-          ? `${s.label}. ${ph('fight')}`
-          : s.q
-            ? ''
-            : s.cue || s.label,
+      (s.sfirst ? `${ph('Set')} ${s.set}. ` : '') +
+        (s.type === 'reps'
+          ? `${s.label}. ${s.reps} ${ph('reps')}`
+          : s.boxing
+            ? `${s.label}. ${ph('fight')}`
+            : s.q
+              ? ''
+              : s.cue || s.label),
     );
   } else if (s.kind === 'rest') {
     if (!bg) bell();

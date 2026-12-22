@@ -15,8 +15,13 @@ import {
   norm,
   seqSteps,
   TAP_EST,
+  allSteps,
+  findB,
+  setOf,
   sndCopy,
 } from '../core/routine.js';
+import { rTot } from '../core/steps.js';
+import { v4Total } from './v4.js';
 
 describe('norm: repairing blocks', () => {
   // norm compares blocks as JSON, so a block whose keys are in another order counts as repaired and comes back as a
@@ -162,8 +167,186 @@ describe('mig: older data', () => {
 
   it('v4 adds only optional time estimates (issue 249): a v3 routine plays as before', () => {
     const r = { id: 'r', cv: 3, hold: 'rounds', blocks: [{ id: 'a', type: 'reps', mode: 'tap', reps: 5 }], upd: 5 };
-    expect(CV).toBe(4);
-    expect(mig(r)).toEqual({ ...r, cv: 4 });
+    expect(mig(r)).toEqual({ ...r, cv: CV });
+  });
+});
+
+describe('mig v5: Rest blocks become rests between steps, the time unchanged (issue 158)', () => {
+  const T = (id, work, extra = {}) => ({
+    id,
+    type: 'timed',
+    name: id,
+    work,
+    cue: '',
+    lastOnly: false,
+    restAfter: 0,
+    ...extra,
+  });
+  const R = (id, work, extra = {}) => ({
+    id,
+    type: 'rest',
+    name: 'Rest',
+    work,
+    lastOnly: false,
+    restAfter: 0,
+    ...extra,
+  });
+  const v4 = (blocks, extra = {}) => ({ id: 'r', name: 'R', cv: 4, rounds: 3, rest: 0, prep: 0, blocks, ...extra });
+  // the migrated routine, checked to take exactly as long as before
+  const up = (r) => {
+    const x = norm(mig(structuredClone(r)));
+    expect(x.cv).toBe(CV);
+    expect(rTot(x)).toBe(v4Total(r));
+    expect(allSteps(x).some((b) => b.type === 'rest')).toBe(false);
+    return x;
+  };
+
+  it('after a step: that step’s Rest after', () => {
+    const x = up(v4([T('A', 30), R('x', 20), T('B', 30)]));
+    expect(x.blocks.map((b) => [b.id, b.restAfter])).toEqual([
+      ['A', 20],
+      ['B', 0],
+    ]);
+  });
+
+  it('two in a row, and a Rest after the step already has, add up', () => {
+    const x = up(v4([T('A', 30, { restAfter: 5 }), R('x', 20), R('y', 10), T('B', 30)]));
+    expect(x.blocks.map((b) => [b.id, b.restAfter])).toEqual([
+      ['A', 35],
+      ['B', 0],
+    ]);
+  });
+
+  it('first in every round: Rest between rounds, and in round 1 Get ready', () => {
+    const x = up(v4([R('x', 15), T('A', 30)], { prep: 10, rest: 60 }));
+    expect([x.prep, x.rest, x.blocks.length]).toEqual([25, 75, 1]);
+  });
+
+  it('first and only in round 1: Get ready', () => {
+    const x = up(v4([R('x', 15, { firstOnly: true }), T('A', 30)]));
+    expect([x.prep, x.rest, x.blocks.length]).toEqual([15, 0, 1]);
+  });
+
+  it('first in a one-round routine: Get ready', () => {
+    const x = up(v4([R('x', 15), T('A', 30)], { rounds: 1 }));
+    expect([x.prep, x.blocks.length]).toEqual([15, 1]);
+  });
+
+  it('where the time can’t be kept that way: a timed rest called Rest', () => {
+    // the end of every round: a Rest after isn't played after the last step of the routine
+    let x = up(v4([T('A', 30), R('x', 20)]));
+    expect(x.blocks[1]).toMatchObject({ id: 'x', type: 'timed', kind: 'rest', name: 'Rest', work: 20, restAfter: 0 });
+    // only in the last round, after a step that runs in every round
+    x = up(v4([T('A', 30), R('x', 20, { lastOnly: true }), T('B', 30)]));
+    expect(x.blocks[1]).toMatchObject({ type: 'timed', kind: 'rest', lastOnly: true });
+    // after a warm-up in round 1, after another step in the other rounds
+    x = up(v4([T('A', 30), T('W', 30, { firstOnly: true }), R('x', 20), T('B', 30)]));
+    expect(x.blocks[2]).toMatchObject({ type: 'timed', kind: 'rest' });
+    // first in round 1 only of three rounds, and first only in the last
+    x = up(v4([R('x', 15, { lastOnly: true }), T('A', 30)]));
+    expect(x.blocks[0]).toMatchObject({ type: 'timed', kind: 'rest' });
+  });
+
+  it('a rest with a name of its own stays a step: a timed rest with that name', () => {
+    const x = up(v4([T('Run', 60), { ...R('w', 90), name: 'Walk' }], { rounds: 6 }));
+    expect(x.blocks[1]).toMatchObject({ type: 'timed', kind: 'rest', name: 'Walk', work: 90 });
+  });
+
+  it('a rest of no time goes the same way, so the steps before it keep their Rest after', () => {
+    let x = up(v4([T('A', 30), R('x', 0), T('B', 30)]));
+    expect(x.blocks.map((b) => b.id)).toEqual(['A', 'B']);
+    // dropped, A would be the last step of the routine, and its Rest after would no longer play
+    x = up(v4([T('A', 30, { restAfter: 10 }), R('x', 0)]));
+    expect(x.blocks.map((b) => b.id)).toEqual(['A', 'x']);
+  });
+
+  it('any mix of steps, rests, warm-ups and finishers takes as long as before', () => {
+    let seed = 7;
+    const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n;
+    for (let t = 0; t < 400; t++) {
+      const blocks = [...Array(1 + rnd(6))].map((_, i) => {
+        const f = rnd(4),
+          extra = { firstOnly: f === 1, lastOnly: f === 2 };
+        return rnd(2)
+          ? R('x' + i, rnd(3) * 10, { ...extra, ...(rnd(4) ? {} : { name: 'Walk' }) })
+          : T('s' + i, 10 + rnd(3) * 10, { ...extra, restAfter: rnd(3) * 5 });
+      });
+      const r = v4(blocks, { rounds: 1 + rnd(4), rest: rnd(3) * 30, prep: rnd(2) * 10 });
+      up(r);
+    }
+  });
+});
+
+describe('sets (issue 158)', () => {
+  const T = (id, work, extra = {}) => ({
+    id,
+    type: 'timed',
+    name: id,
+    work,
+    cue: '',
+    lastOnly: false,
+    restAfter: 0,
+    ...extra,
+  });
+  const set = (blocks, extra = {}) => ({
+    id: 'S',
+    type: 'set',
+    name: '',
+    count: 2,
+    rest: 20,
+    lastOnly: false,
+    restAfter: 0,
+    blocks,
+    ...extra,
+  });
+  const r5 = (blocks) => ({ id: 'r', name: 'R', cv: CV, rounds: 1, rest: 0, prep: 0, blocks });
+
+  it('a set takes its steps count times, the rest between them, no Rest after on its last step', () => {
+    const r = r5([set([T('A', 30, { restAfter: 10 }), T('B', 20, { restAfter: 99 })], { count: 3 })]);
+    expect(bDur(r.blocks[0], r)).toBe(3 * (30 + 10 + 20) + 2 * 20);
+    expect(hasEstimate(r.blocks[0])).toBe(false);
+    expect(hasEstimate(set([{ id: 't', type: 'reps', name: 't', mode: 'tap', reps: 5 }]))).toBe(true);
+  });
+
+  it('allSteps, findB and setOf reach the steps inside sets', () => {
+    const r = r5([T('A', 30), set([T('B', 20), T('C', 20)])]);
+    expect(allSteps(r).map((b) => b.id)).toEqual(['A', 'B', 'C']);
+    expect(findB(r, 'C').name).toBe('C');
+    expect(findB(r, 'S').type).toBe('set');
+    expect(setOf(r, 'B').id).toBe('S');
+    expect(setOf(r, 'A')).toBeUndefined();
+  });
+
+  it('norm leaves a good set alone', () => {
+    const r = r5([T('A', 30), set([T('B', 20), T('C', 20)])]);
+    expect(norm(r)).toEqual(r);
+  });
+
+  it('norm repairs sets: ids unique across the routine, a count of at least 1, one level deep, none empty', () => {
+    const r = norm(
+      r5([
+        T('A', 30),
+        {
+          type: 'set',
+          count: '0',
+          blocks: [
+            { id: 'A', type: 'timed' },
+            { type: 'set', blocks: [{ type: 'reps' }] },
+          ],
+        },
+        { id: 'E', type: 'set', blocks: [] },
+      ]),
+    );
+    expect(r.blocks.length).toBe(2);
+    const s = r.blocks[1];
+    expect(s).toMatchObject({ type: 'set', count: 1, rest: 0 });
+    expect(s.blocks.map((b) => b.type)).toEqual(['timed', 'reps']);
+    expect(new Set(allSteps(r).map((b) => b.id)).size).toBe(3);
+  });
+
+  it('a Rest block in a v5 file becomes a timed rest', () => {
+    const r = norm(r5([{ id: 'x', type: 'rest', name: 'Walk', work: 30 }]));
+    expect(r.blocks[0]).toMatchObject({ type: 'timed', kind: 'rest', name: 'Walk', work: 30 });
   });
 });
 

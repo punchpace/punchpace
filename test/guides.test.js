@@ -14,8 +14,15 @@ const examples = readdirSync(new URL('examples/', dir)).filter((f) => f.endsWith
 const guides = readdirSync(dir).filter((f) => f.endsWith('.md'));
 
 describe('guide examples', () => {
-  it('has one per step type', () => {
-    expect(examples.sort()).toEqual(['boxing.json', 'reps.json', 'rest.json', 'sequence.json', 'timed.json']);
+  it('has one per step type, and one for sets', () => {
+    expect(examples.sort()).toEqual([
+      'boxing.json',
+      'reps.json',
+      'rest.json',
+      'sequence.json',
+      'sets.json',
+      'timed.json',
+    ]);
   });
   describe.each(examples)('%s', (f) => {
     const data = JSON.parse(read('examples/' + f));
@@ -29,8 +36,14 @@ describe('guide examples', () => {
       expect(r.cv).toBe(CV);
     });
     it('uses the step type it is named after', () => {
-      const type = { sequence: 'seq' }[f.slice(0, -5)] || f.slice(0, -5);
-      expect(data.routines.some((r) => r.blocks.some((b) => b.type === type))).toBe(true);
+      // since v5 a rest of its own is a timed step that rests (issue 158)
+      const is =
+        {
+          sequence: (b) => b.type === 'seq',
+          sets: (b) => b.type === 'set',
+          rest: (b) => b.type === 'timed' && b.kind === 'rest',
+        }[f.slice(0, -5)] || ((b) => b.type === f.slice(0, -5));
+      expect(data.routines.some((r) => r.blocks.some(is))).toBe(true);
     });
     it.each(data.routines.map((r) => [r.name, r]))('%s plays as steps with work in them', (_, r) => {
       expect(build(r).some((s) => s.kind === 'work')).toBe(true);

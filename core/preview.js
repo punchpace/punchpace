@@ -5,7 +5,7 @@
    a minimum length (issue 240), so a short step can still be read and tapped: it keeps its real time, and the preview
    crosses it faster (`rate`) so it still plays at its real pace. Drawn to scale instead (issue 288), every second is the
    same width and a short part can be a thin strip. */
-import { seqSteps } from './routine.js';
+import { findB, seqSteps } from './routine.js';
 import { callTxt, moves } from './steps.js';
 
 /** @typedef {import('./routine.js').Routine} Routine */
@@ -231,7 +231,7 @@ function minorTicks(total) {
 function showAt(r, parts, i, off) {
   const p = parts[i];
   if (!p) return { kind: '', name: '', line: '', left: null };
-  const b = r.blocks.find((x) => x.id === p.bid);
+  const b = findB(r, p.bid);
   const taps = p.kind === 'wait' || (p.kind === 'work' && !!b && b.type === 'reps' && b.mode === 'tap');
   const left = taps ? null : Math.max(0, Math.ceil(p.dur - off - 1e-9));
   const next = parts.slice(i + 1).find((x) => x.kind === 'work');

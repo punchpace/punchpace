@@ -2,7 +2,7 @@
   "routines": [
     {
       "id": "guide-boxing",
-      "cv": 4,
+      "cv": 5,
       "name": "Shadow boxing",
       "icon": "glove",
       "color": "blue",

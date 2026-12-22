@@ -3,7 +3,7 @@
    ui/editor.js reads (readHead): the routine settings are in Routine settings, the rest in a hidden holder (#edFields),
    and a step opens in a sheet, or in the panel beside the outline on a wide screen. */
 import { does } from './actions.js';
-import { bDur, hasEstimate, TAP_EST } from '../core/routine.js';
+import { allSteps, bDur, findB, group, hasEstimate, TAP_EST, uid, ungroup } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
 import {
@@ -47,8 +47,8 @@ function edReset() {
 const HOLD = { '': 'Go on', rounds: 'Wait for a tap', blocks: 'Tap before every step' };
 const time = (s) => (s == null ? 'tap' : mmss(s));
 const runs = (b) => (b.firstOnly ? ' · round 1 only' : b.lastOnly ? ' · last round only' : '');
-// which outline row a timeline part lights up
-const keyOf = (p) => (p.bid ? 'b:' + p.bid : p.after ? 'a:' + p.after : p.kind);
+// which outline row a timeline part lights up: a step's, its Rest after's, a set's rest between sets (its row), …
+const keyOf = (p) => (p.bid ? 'b:' + p.bid : p.after ? 'a:' + p.after : p.sid ? 's:' + p.sid : p.kind);
 
 /* the settings and notes card: what the routine's settings say, in its colour (core/about.js) */
 function renderAbout() {
@@ -108,50 +108,79 @@ function renderOutline() {
   // each step a numbered row; a step's rest after it a row of its own
   const list = [];
   if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one above.</p>');
+  if (PICK) list.push(pickBar());
+  // one step's row, a rest (a timed step that rests) unnumbered; and its Rest after, unless it has none or is the
+  // last step of a set (the rest between sets comes there)
+  const stepRows = (b, inSet, last) => {
+    const when = !inSet && runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
+    if (PICK && !inSet) return pickRow(b, SH.isRest(b) ? 0 : ++no, when);
+    const out = [
+      SH.isRest(b)
+        ? row(
+            `b:${b.id}`,
+            0,
+            'olrest olrb',
+            esc(b.name || 'Rest') + when,
+            mmss(b.work),
+            does('click:edSheet', 'step', b.id),
+          )
+        : row(
+            `b:${b.id}`,
+            ++no,
+            'olwork',
+            `<b>${esc(b.name)}</b>${when}`,
+            (hasEstimate(b) ? '~' : '') + time(bDur(b, cur)),
+            does('click:edSheet', 'step', b.id),
+          ),
+    ];
+    if (b.restAfter > 0 && !last) out.push(afterRow(b));
+    return out.join('');
+  };
   cur.blocks.forEach((b) => {
-    // a step and its Rest after: one item, which press and hold moves as one (issue 162)
-    list.push(`<div class="olitem${b.id === MOVING ? ' held' : ''}" data-id="${b.id}">`);
-    const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
-    if (b.type === 'rest')
+    // a step and its Rest after: one item, which press and hold moves as one (issue 162); a set and all in it too
+    list.push(
+      `<div class="olitem${b.type === 'set' ? ' olset' : ''}${b.id === MOVING ? ' held' : ''}" data-id="${b.id}">`,
+    );
+    if (b.type === 'set') {
+      const L = b.blocks || [];
+      const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
+      /* the set's row (its sheet) with the repeat icon where a step has its number, then its steps indented under it
+         beside a line that hangs from the icon, the rest between sets and + Step in these sets */
       list.push(
         row(
           `b:${b.id}`,
-          0,
-          'olrest olrb',
-          esc(b.name || 'Rest') + when,
-          mmss(b.work),
-          does('click:edSheet', 'step', b.id),
-        ),
-      );
-    else
-      list.push(
-        row(
-          `b:${b.id}`,
-          ++no,
-          'olwork',
-          `<b>${esc(b.name)}</b>${when}`,
+          svgi('repeat', 16),
+          'olsethd',
+          `<b>${SH.setName(b)}</b>${when}`,
           (hasEstimate(b) ? '~' : '') + time(bDur(b, cur)),
           does('click:edSheet', 'step', b.id),
+          PICK ? ' disabled' : '',
         ),
       );
-    if (b.type !== 'rest' && b.restAfter > 0)
-      list.push(
-        row(
-          `a:${b.id}`,
-          0,
-          'olrest olr',
-          'Rest',
-          mmss(b.restAfter),
-          does('click:edSheet', 'after', b.id),
-          ` aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}"`,
-        ),
-      );
+      list.push(`<div class="olsetin" role="group" aria-label="${SH.setName(b)}">`);
+      L.forEach((c, ci) => list.push(stepRows(c, b, ci === L.length - 1)));
+      if (+b.rest > 0)
+        list.push(
+          row(
+            `s:${b.id}`,
+            0,
+            'olrest olr',
+            'Rest between sets',
+            mmss(b.rest),
+            does('click:edSheet', 'step', b.id),
+            PICK ? ' disabled' : '',
+          ),
+        );
+      if (!PICK) list.push(addIn(b));
+      list.push('</div>');
+      if (b.restAfter > 0) list.push(afterRow(b));
+    } else list.push(stepRows(b, null, false));
     list.push('</div>');
   });
   if (MOVING && !cur.blocks.some((b) => b.id === MOVING)) MOVING = null;
   // how to move a step, under the steps while there are two or more to order (issue 162)
   const hint =
-    cur.blocks.length > 1 && !MOVING
+    cur.blocks.length > 1 && !MOVING && !PICK
       ? `<p class="olhint muted fs-sm">${matchMedia('(pointer: coarse)').matches ? 'Tap a step to open it, press and hold to move it.' : 'Click a step to open it, drag it to move it.'}</p>`
       : '';
   e2List.innerHTML = `<div class="olcard">${list.join('')}</div>${moveBar() || hint}`;
@@ -160,7 +189,7 @@ function renderOutline() {
   light();
   markNow(true);
   // the open step's summary line follows its changes
-  const b = SHEET && SHEET.kind === 'step' && cur.blocks.find((x) => x.id === SHEET.id),
+  const b = SHEET && SHEET.kind === 'step' && findB(cur, SHEET.id),
     sum = document.getElementById('shSum'),
     title = document.getElementById('edSheetT');
   if (b && sum) sum.textContent = SH.sumLine(b);
@@ -170,13 +199,99 @@ function renderOutline() {
   const cn = b && b.type === 'boxing' && document.getElementById(b.id + '-combos-n');
   if (cn) cn.textContent = `· ${SH.items(b, 'combos').length}`;
 }
+// a step's (or a set's) Rest after, a row of its own
+function afterRow(b) {
+  const name = b.type === 'set' ? SH.setName(b) : b.name;
+  return row(
+    `a:${b.id}`,
+    0,
+    'olrest olr',
+    'Rest',
+    mmss(b.restAfter),
+    does('click:edSheet', 'after', b.id),
+    ` aria-label="Rest after ${esc(name)}: ${mmss(b.restAfter)}"${PICK ? ' disabled' : ''}`,
+  );
+}
+/* + Step in these sets (issue 158): the set's own add, at the end of its steps; it opens the kinds of step to add */
+let ADDIN = ''; // the set whose kinds of step are open
+const KINDS = [
+  ['reps', 'Reps'],
+  ['timed', 'Timed'],
+  ['seq', 'Sequence'],
+  ['boxing', 'Boxing'],
+];
+function addIn(b) {
+  if (ADDIN !== b.id)
+    // a quiet row of the list, its + where a step has its number, so it doesn't pull more attention than the steps
+    return `<button type="button" class="olrow oladd" id="${b.id}-addin" aria-expanded="false" ${does('click:e2AddIn', b.id)}><span class="olno">${svgi('plus', 16)}</span><span class="olbar"></span><span class="grow">Step in these sets</span></button>`;
+  return `<div class="row e2add olsetkinds" role="group" aria-label="Add a step to these sets">${KINDS.map(
+    ([t, l]) =>
+      `<button type="button" class="ib" id="${b.id}-add-${t}" ${does('click:e2AddTo', b.id, t)}>${svgi('plus', 18)}${l}</button>`,
+  ).join(
+    '',
+  )}<button type="button" class="ghost" id="${b.id}-addin" aria-expanded="true" ${does('click:e2AddIn', b.id)}>Cancel</button></div>`;
+}
+function e2AddIn(sid) {
+  ADDIN = ADDIN === sid ? '' : sid;
+  renderOutline();
+  const f = document.getElementById(ADDIN ? `${sid}-add-reps` : `${sid}-addin`);
+  if (f) f.focus();
+}
+function e2AddTo(sid, t, el) {
+  ADDIN = '';
+  openSheet('step', addBlock(t, sid), el);
+}
+
+/* Add sets (issue 158): tick the steps that repeat, then Done puts them in a set of 2 and opens its sheet. Steps that
+   weren't next to each other move together, where the first of them was, and the sheet says so. Steps already in a
+   set, and the sets, can't be picked. */
+let PICK = null; // the ids ticked while picking, null when not picking
+function pickBar() {
+  const n = PICK.size;
+  return `<div class="olpick" role="group" aria-labelledby="e2PickT"><p id="e2PickT" class="grow">Tick the steps that repeat${n ? ` · ${n} picked` : ''}</p><div class="row"><button type="button" class="ghost" id="e2PickNo" ${does('click:e2PickEnd', 0)}>Cancel</button><button type="button" class="primary" id="e2PickOk" ${n ? '' : 'disabled'} ${does('click:e2PickEnd', 1)}>Done</button></div></div>`;
+}
+function pickRow(b, no, when) {
+  const on = PICK.has(b.id);
+  return `<button type="button" class="olrow olwork olpk${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" data-k="b:${b.id}" id="${b.id}-pk" ${does('click:e2PickTog', b.id)}><span class="olno tnum">${no || ''}</span><span class="olck" aria-hidden="true">${on ? svgi('check', 16, 2.5) : ''}</span><span class="grow"><b>${esc(b.name || 'Rest')}</b>${when}</span><span class="tnum">${(hasEstimate(b) ? '~' : '') + time(bDur(b, cur))}</span></button>`;
+}
+function e2Pick() {
+  if (!cur.blocks.some((b) => b.type !== 'set')) return;
+  closeSheet();
+  MOVING = null;
+  ADDIN = '';
+  PICK = new Set();
+  renderOutline();
+  const f = e2List.querySelector('.olpk');
+  if (f) f.focus();
+}
+function e2PickTog(id) {
+  if (PICK.has(id)) PICK.delete(id);
+  else PICK.add(id);
+  renderOutline();
+  document.getElementById(id + '-pk')?.focus();
+}
+// Done (ok) or Cancel
+function e2PickEnd(ok) {
+  const ids = [...(PICK || [])],
+    sid = uid();
+  PICK = null;
+  const g = ok ? group(cur, ids, sid) : null;
+  if (!g) {
+    renderOutline();
+    return e2AddSets.focus();
+  }
+  cur.blocks = g.blocks;
+  SH.setMoved(g.moved);
+  renderBlocks();
+  openSheet('step', sid, e2List.querySelector(`[data-k="b:${sid}"]`));
+}
 
 /* Press and hold a step to move it (issue 162, ui/drag.js; a mouse drags it right away), past one step at a time, its
    Rest after with it. Each place it would land on is said for a screen reader. Held without dragging, it stays lifted
    (MOVING) with a bar under the steps: ↑ and ↓ move it a place, Done (or Esc) puts it down. The Position line in its
    sheet stays the keyboard way. */
 let MOVING = null; // the id of the step lifted with the bar
-const blockName = (b) => (b.type === 'rest' ? b.name || 'Rest' : b.name);
+const blockName = (b) => (b.type === 'set' ? SH.setName(b) : b.name || 'Rest');
 // "Push-ups: after Plank": where a step is now, said for a screen reader
 function placeSay(id, ids = cur.blocks.map((b) => b.id)) {
   const i = ids.indexOf(id),
@@ -223,7 +338,7 @@ e2List.addEventListener('keydown', (e) => {
 });
 sortable(e2List, {
   item: '.olitem',
-  ok: () => !!cur && cur.blocks.length > 1 && !edit.classList.contains('ro'),
+  ok: () => !!cur && cur.blocks.length > 1 && !edit.classList.contains('ro') && !PICK,
   lifted: (it) => {
     if (MOVING && MOVING !== it.dataset.id) {
       MOVING = null;
@@ -290,7 +405,7 @@ function renderTimeline() {
   if (SEL >= PARTS.length) SEL = -1;
   const t = tlTotal(PARTS);
   e2Tot.textContent = `≈ ${mmss(t.time)}`; // every step that waits for a tap counts at its estimate (issue 249)
-  const steps = cur.blocks.filter((b) => b.type !== 'rest').length;
+  const steps = allSteps(cur).filter((b) => !SH.isRest(b)).length;
   e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
   const min = TL_MIN * parseFloat(getComputedStyle(document.documentElement).fontSize);
   LAID = e2TlS.clientWidth;
@@ -326,6 +441,22 @@ function renderTimeline() {
     bands.map((b) => [pc(b.at), pc(b.end - b.at)]),
   );
   e2Bands.hidden = !bands.length;
+  // the sets over the tiles, under the rounds (issue 158): each time through a set, from its first part to its last
+  const sets = [];
+  PARTS.forEach((p, i) => {
+    if (!p.sid) return;
+    const k = `${p.sid}:${p.round}:${p.set}`,
+      b = sets[sets.length - 1];
+    if (b && b.k === k) b.end = spans[i].at + spans[i].len;
+    else sets.push({ k, set: p.set, sets: p.sets, at: spans[i].at, end: spans[i].at + spans[i].len });
+  });
+  e2SetBands.innerHTML = sets.map((b) => `<span>Set ${b.set}/${b.sets}</span>`).join('');
+  place(
+    e2SetBands,
+    sets.map((b) => [pc(b.at), pc(b.end - b.at)]),
+  );
+  e2SetBands.hidden = !sets.length;
+  e2AddSets.disabled = !cur.blocks.some((b) => b.type !== 'set');
   e2PrepT.textContent = mmss(cur.prep || 0);
   e2RndT.textContent = `${n} round${n > 1 ? 's' : ''}`;
   // a labelled mark too close to the one before it (short parts drawn wider squeeze the long ones) is left out
@@ -428,9 +559,9 @@ function markNow(again, on) {
 // what a part is, for the line under the timeline and for a screen reader
 function caption(p) {
   if (!p) return 'Tap a part of the timeline to open it.';
-  const r = Math.max(1, cur.rounds | 0) > 1 ? `Round ${p.round} · ` : '';
+  const r = (Math.max(1, cur.rounds | 0) > 1 ? `Round ${p.round} · ` : '') + (p.sid ? `Set ${p.set}/${p.sets} · ` : '');
   if (p.kind === 'wait') return `${r}waits for a tap`;
-  const what = p.after ? `Rest after ${(cur.blocks.find((b) => b.id === p.after) || {}).name}` : p.label;
+  const what = p.after ? `Rest after ${blockName(findB(cur, p.after) || { name: '' })}` : p.label;
   const when =
     p.dur == null ? 'as long as it takes' : `${p.est ? 'about ' : ''}${mmss(p.start)}–${mmss(p.start + p.dur)}`;
   return `${r}${what} · ${when}`;
@@ -554,11 +685,13 @@ function openPart(p) {
     ? ['step', p.bid]
     : p.after
       ? ['after', p.after]
-      : p.kind === 'prep'
-        ? ['prep']
-        : Math.max(1, cur.rounds | 0) > 1
-          ? ['round']
-          : [];
+      : p.sid
+        ? ['step', p.sid] // the rest between sets: the set's sheet
+        : p.kind === 'prep'
+          ? ['prep']
+          : Math.max(1, cur.rounds | 0) > 1
+            ? ['round']
+            : [];
   if (!kind) return;
   const row = e2List.querySelector(`[data-k="${keyOf(p)}"]`) || e2List.querySelector(`[data-k="${kind}"]`);
   if (row)
@@ -579,12 +712,12 @@ function optional(el) {
 function sheetHtml(s) {
   const head = (title) =>
     `<div class="shhead"><h2 id="edSheetT" class="shtitle" tabindex="-1">${esc(title)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
-  const b = s.id && cur.blocks.find((x) => x.id === s.id);
+  const b = s.id && findB(cur, s.id);
   if (s.kind === 'step' && b) return SH.stepSheet(b);
   if (s.kind === 'after' && b)
     return (
-      head(`Rest after ${b.name}`) +
-      `<div class="shbody"><div>${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}<p class="fhint">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p></div><div class="row"><button type="button" class="rm danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button></div></div>`
+      head(`Rest after ${blockName(b)}`) +
+      `<div class="shbody"><div>${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}<p class="fhint">After ${esc(blockName(b))}, in every round it runs in. Not after the very last step.</p></div><div class="row"><button type="button" class="rm danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button></div></div>`
     );
   // the rounds (from the timeline's heading on a wide screen): how many, then the rest between them and what comes after
   if (s.kind === 'rounds') {
@@ -627,6 +760,7 @@ function roundFields(label) {
 }
 function openSheet(kind, x, opener) {
   MOVING = null;
+  PICK = null;
   SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null };
   // the preview shows it, unless it is playing or the playhead is on it already (a tap on the timeline put it there)
   const k = openKey(),
@@ -822,14 +956,14 @@ function e2More(on = true) {
    screen that has focus, so a wrong tap costs one more */
 let UNDO = null,
   UNDO_T = 0;
-function e2Del(i) {
-  const b = cur.blocks[i];
+function e2Del(id) {
+  const b = findB(cur, id);
   if (!b) return;
   UNDO = { blocks: JSON.parse(JSON.stringify(cur.blocks)), id: b.id };
   OPENER = e2UndoB; // where focus goes once the sheet has closed
   closeSheet();
-  rm(i);
-  e2UndoT.textContent = `${b.type === 'rest' ? 'Rest' : 'Step'} deleted`;
+  rm(id);
+  e2UndoT.textContent = `${b.type === 'set' ? 'Sets' : SH.isRest(b) ? 'Rest' : 'Step'} deleted`;
   e2Undo.hidden = false;
   clearTimeout(UNDO_T);
   UNDO_T = setTimeout(undoHide, 10000);
@@ -850,7 +984,7 @@ function undoHide() {
 }
 
 /* the step sheets' own controls (ui/sheets.js): change the step, draw the sheet again, put focus where it belongs */
-const blk = (id) => cur.blocks.find((x) => x.id === id);
+const blk = (id) => findB(cur, id);
 function again(focusId) {
   refreshSheet();
   const f = focusId && document.getElementById(focusId);
@@ -1002,6 +1136,31 @@ const SHEET_ACTS = {
     setRun(id, v);
     again(`${id}-runs-${v}`);
   },
+  // a set's count (issue 158): − and + keep focus, or go to + when − can't go lower
+  e2SetCount: (el, e, id, d) => {
+    const b = blk(id);
+    if (!b) return;
+    setB(id, 'count', Math.max(1, (b.count | 0) + d));
+    renderBlocks();
+    again(d < 0 && b.count > 1 ? `${id}-cntM` : `${id}-cntP`);
+  },
+  e2SetCountIn: (el, e, id) => {
+    const n = Math.floor(+el.value);
+    if (!(n >= 1)) return;
+    setB(id, 'count', n);
+    renderBlocks();
+    document.getElementById(`${id}-cntM`).disabled = n <= 1;
+  },
+  // a set's steps back as steps of their own, the first of them opened
+  e2Ungroup: (el, e, id) => {
+    const b = blk(id);
+    if (!b || b.type !== 'set') return;
+    const first = b.blocks[0];
+    cur.blocks = ungroup(cur, id);
+    renderBlocks();
+    closeSheet();
+    shown(e2List.querySelector(`[data-k="b:${first.id}"]`)).focus();
+  },
 };
 export {
   tlZoom,
@@ -1031,4 +1190,9 @@ export {
   e2UndoIt,
   e2MoveBy,
   e2MoveDone,
+  e2Pick,
+  e2PickTog,
+  e2PickEnd,
+  e2AddIn,
+  e2AddTo,
 };

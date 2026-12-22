@@ -12,6 +12,8 @@ paths:
 What each module holds:
 
 - `routine.js`: the routine model and migrations (`MIGRATIONS`, `CV`), `newBlock`.
+  Since v5 (issue 158) a `type:'set'` block holds steps (`blocks`, never another set) played `count` times with `rest` between; `allSteps`, `findB`, `listOf` and `setOf` reach steps inside sets, `group` and `ungroup` make and undo one.
+  Rest blocks are gone: v5's migration (`restsBetween`) turns each into a step's Rest after, Get ready or rest between rounds where that plays the same, and else into a timed step with `kind:'rest'`; the total stays the same (`test/v4.js` is v4's total, for the tests).
   `PRESETS` are the 5 routines a new install got before #303: no longer added, but still how `canon` gives an old copy of one its preset id.
 - `templates.js`: the routines to start from (#303): a new install has none, and a template adds a copy with its own id.
   Shadow boxing, Morning stretch and Desk break are also guide examples; `test/templates.test.js` keeps them the same, and a template never takes a preset's name.

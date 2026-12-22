@@ -82,6 +82,22 @@ describe('merge: this device and the account', () => {
     expect(m.deleted.local1).toBe(NOW);
   });
 
+  it('the ids of the steps inside a set don’t count either (issue 158)', () => {
+    const S = (sid, bid) => ({
+      id: sid,
+      type: 'set',
+      name: '',
+      count: 2,
+      rest: 20,
+      lastOnly: false,
+      restAfter: 0,
+      blocks: [{ id: bid, type: 'timed', name: 'Work', work: 30, cue: '', lastOnly: false, restAfter: 0 }],
+    });
+    const local = rt('local1', 10, { name: 'Same', cv: CV, blocks: [S('s1', 'b1')] });
+    const remote = rt('remote1', 20, { name: 'Same', cv: CV, blocks: [S('s2', 'b2')] });
+    expect(ids(merge({ routines: [local] }, { routines: [remote] }))).toEqual(['remote1']);
+  });
+
   it('different content is never collapsed', () => {
     const m = merge(
       { routines: [rt('x', 1, { name: 'Same', rounds: 2 })] },
