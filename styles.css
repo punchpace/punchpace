@@ -4259,7 +4259,7 @@ pre.report {
 .olsethw .olsethd {
   flex: 1;
   min-width: 0;
-  padding-left: 0; /* the fold button is its start */
+  /* its own padding, as every row has, so its hover fill doesn't run into the icon */
 }
 .olrep {
   display: flex;
