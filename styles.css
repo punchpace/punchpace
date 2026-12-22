@@ -4271,15 +4271,16 @@ pre.report {
   flex-direction: column;
   gap: var(--space-1);
   --icon: 16px; /* the chevron, which the line hangs from */
+  --line: calc(var(--size-target) / 2 - 1.5px); /* the line's left edge: the middle of the fold button */
   position: relative;
-  padding-left: var(--space-6);
+  padding-left: calc(var(--line) + 3px + var(--space-2)); /* the rows start 8 after the line, their hover fill too */
 }
 .olsetin::before {
   position: absolute;
   /* from 4 under the chevron (centred in its 44px row, which ends 4 above this box) to the last row's text */
   top: calc((var(--icon) - var(--size-target)) / 2);
   bottom: var(--space-3);
-  left: calc(var(--size-target) / 2 - 1.5px); /* the middle of the fold button */
+  left: var(--line);
   width: 3px;
   border-radius: var(--radius-sm);
   background: var(--rc);

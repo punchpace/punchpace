@@ -343,6 +343,12 @@ for (const [name, viewport] of [
         return r.left + r.width / 2;
       });
       expect(Math.abs(line.mid - icon)).toBeLessThan(1);
+      // and 8 clear of the rows beside it, their hover fill included
+      const rowLeft = await set
+        .locator('.olsetin .olrow')
+        .first()
+        .evaluate((e) => e.getBoundingClientRect().left);
+      expect(Math.round(rowLeft - (line.mid + 1.5))).toBe(8);
       // a tile in the second set: the preview says which set and which step
       await page.locator('#e2Tl .tls', { hasText: 'Reps' }).nth(1).click();
       await expect(page.locator('#pvWhere')).toHaveText('Set 2/2 · Step 2 · Reps');
