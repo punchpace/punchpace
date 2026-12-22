@@ -19,6 +19,8 @@ The sets open in their own sheet; **Step in these sets** at the end of the sets 
 
 A step in the sets keeps its own **Rest after**, except the last one: after it comes the rest between sets.
 **Ungroup** turns the sets back into steps of their own, played once.
+The arrow before the sets folds them down to one row, which lists their steps; tap it again to open them.
+Folding only changes the list on this device, not what plays.
 
 The run screen and the editor's preview say which set it is (_Set 2/3_), and the voice says it as each set starts.
 

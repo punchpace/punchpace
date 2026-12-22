@@ -323,7 +323,7 @@ for (const [name, viewport] of [
       expect(inner).toHaveLength(1);
       expect(outer).toHaveLength(1);
       expect(inner[0]).toBeGreaterThan(outer[0]);
-      // the line beside them is as thick as the steps' bars and in their colour, under the middle of the repeat icon
+      // the line beside them is as thick as the steps' bars and in their colour, under the middle of the fold button's chevron
       const line = await set.locator('.olsetin').evaluate((e) => {
         const st = getComputedStyle(e, '::before'),
           r = e.getBoundingClientRect();
@@ -338,7 +338,7 @@ for (const [name, viewport] of [
         .first()
         .evaluate((e) => ({ width: getComputedStyle(e).width, color: getComputedStyle(e).backgroundColor }));
       expect({ width: line.width, color: line.color }).toEqual(bar);
-      const icon = await set.locator('.olsethd .olno svg').evaluate((e) => {
+      const icon = await set.locator('.olfold svg').evaluate((e) => {
         const r = e.getBoundingClientRect();
         return r.left + r.width / 2;
       });
@@ -392,6 +392,65 @@ test('sets: steps that weren’t next to each other move together; a step added 
   await expect(page.locator('#e2List .olrow b')).toHaveText(['Work', 'Sequence', 'Shadow boxing', 'Reps']);
   await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
   expect((await stored(page, 'Apart')).blocks.map((b) => b.type)).toEqual(['timed', 'seq', 'boxing', 'reps']);
+});
+
+/* issue 324: a set folds down to its row. Its fold button is a button of its own beside the row (which still opens the
+   set's sheet); folded, the row says what's in the set, the steps after it keep their numbers, and this device
+   remembers it. Playing through a folded set marks its row; a tap on one of its tiles opens it */
+test('a set folds to its row and opens again; the device remembers it, a tile tap opens it', async ({ page }) => {
+  await newRoutine(page);
+  await page.locator('#e2Name').fill('Folding');
+  for (const k of ['Timed', 'Reps', 'Timed', 'Sequence']) await addStep(page, k);
+  await page.locator('#e2AddSets').click();
+  await page.locator('#e2List .olpk').nth(1).click();
+  await page.locator('#e2List .olpk').nth(2).click();
+  await page.locator('#e2PickOk').click();
+  await sheet(page).locator('input[id$="-rest"]').fill('0:20');
+  await sheet(page).locator('input[id$="-rest"]').blur();
+  await sheet(page).locator('.shhead .shclose').click();
+  const fold = page.locator('#e2List .olfold');
+  await expect(fold).toHaveAccessibleName('Fold 2 sets');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  // the keyboard folds it, and focus stays on the button
+  await fold.focus();
+  await page.keyboard.press('Enter');
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(fold).toHaveAccessibleName('Unfold 2 sets');
+  await expect(fold).toBeFocused();
+  await expect(page.locator('#e2List .olsetin')).toHaveCount(0);
+  await expect(page.locator('#e2List .olsethd')).toContainText('Reps, Work · 0:20 between');
+  await expect(page.locator('#e2List .olwork .olno')).toHaveText(['1', '4']);
+  // still 4 apart, the fold button and the row side by side in one 44px line
+  const gaps = await page.locator('#e2List').evaluate((L) => {
+    const R = [...L.querySelectorAll('.olrow')].map((e) => e.getBoundingClientRect());
+    return R.slice(1).map((r, i) => Math.round(r.top - R[i].bottom));
+  });
+  expect(new Set(gaps)).toEqual(new Set([4]));
+  const [f, r] = await Promise.all([box(fold), box(page.locator('#e2List .olsethd'))]);
+  expect(f.width).toBeGreaterThanOrEqual(44);
+  expect(f.height).toBeGreaterThanOrEqual(44);
+  expect(f.right).toBeLessThanOrEqual(r.left + 0.5);
+  // the row still opens the set's sheet
+  await page.locator('#e2List .olsethd').click();
+  await expect(sheet(page).locator('#edSheetT')).toHaveText('Sets');
+  await sheet(page).locator('.shhead .shclose').click();
+  // playing through it marks the set's row and leaves it folded
+  await page.locator('#e2Tl').focus();
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowRight'); // 0:45, the set's first step
+  await expect(page.locator('#e2List .olsethd')).toHaveClass(/\bnow\b/);
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  // remembered on this device, not in the routine
+  await page.reload(); // the editor opens again on the same routine
+  await expect(page.locator('#e2List .olfold')).toHaveAttribute('aria-expanded', 'false');
+  expect(JSON.stringify(await stored(page, 'Folding'))).not.toContain('fold');
+  // a tap on one of its tiles opens it, the step's row marked
+  await page.locator('#e2Tl .tls', { hasText: 'Reps' }).nth(1).click();
+  await expect(page.locator('#e2List .olfold')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#e2List .olsetin .olwork').first()).toHaveClass(/\bnow\b/);
+  await sheet(page).locator('.shhead .shclose').click();
+  await page.locator('#e2List .olfold').click();
+  await page.locator('#e2List .olfold').click();
+  await expect(page.locator('#e2List .olsetin')).toHaveCount(1);
 });
 
 test('a timed step can be a rest: shown and played as one, its name kept (#158)', async ({ page }) => {
