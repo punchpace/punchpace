@@ -11,6 +11,7 @@ import {
   openEvents,
   patchOf,
   statsTable,
+  statsWeeks,
   tidy,
 } from '../core/stats.js';
 
@@ -112,5 +113,31 @@ describe('statsTable: the counts per day, for npm run stats', () => {
   });
   it('shows zeros when nothing is stored yet', () => {
     expect(statsTable(null, '2026-12-10', 1).split('\n')[1]).toMatch(/^2026-12-10(\s+0){8}$/);
+  });
+});
+
+describe('statsWeeks: the counts per week, with what they compare to', () => {
+  // 10 December 2026 is a Thursday: its week starts on Monday the 7th
+  const data = {
+    '2026-12-10': { open: 4, open_app: 3, run_start: 2, run_done: 1 },
+    '2026-12-07': { open: 2, open_account: 1, run_start: 1, run_start_next: 1, routine_new: 1 },
+    '2026-12-06': { open: 5, open_parts_off: 5 },
+    '2026-11-15': { open: 9 },
+  };
+  it('starts with this week and goes back week by week, empty weeks included', () => {
+    const w = statsWeeks(data, '2026-12-10');
+    expect(w.map((x) => x.start)).toEqual(['2026-12-07', '2026-11-30', '2026-11-23', '2026-11-16']);
+    expect(w.map((x) => x.n.open)).toEqual([6, 5, 0, 0]);
+    expect(w[0].n).toMatchObject({ run_start: 3, routine_new: 1 });
+  });
+  it('compares with the times opened and the workouts started', () => {
+    const [now, last] = statsWeeks(data, '2026-12-10');
+    expect(now.pct).toEqual({ installed: 50, account: 17, partsOff: 0, next: 33, done: 33 });
+    expect(last.pct.partsOff).toBe(100);
+  });
+  it('has no percentage where there is nothing to compare with', () => {
+    const none = { installed: null, account: null, partsOff: null, next: null, done: null };
+    expect(statsWeeks(data, '2026-12-10')[2].pct).toEqual(none);
+    expect(statsWeeks(null, '2026-12-10', 1)[0].pct).toEqual(none);
   });
 });

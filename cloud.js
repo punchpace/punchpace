@@ -320,6 +320,13 @@ export const put = (list) =>
     );
     return out;
   });
+/* Usage counts (#277): only an account listed under admins/ (set by hand in the Firebase console) may read them */
+export const isAdmin = () =>
+  me && D ? fd.get(fd.ref(D, `admins/${me.uid}`)).then((s) => s.val() === true) : Promise.resolve(false);
+// the counts per day, from a day on ('2026-12-07')
+export const getStats = (from) =>
+  fd.get(fd.query(fd.ref(D, 'stats'), fd.orderByKey(), fd.startAt(from))).then((s) => s.val());
+
 /* The running workout: a single small node per account that every device writes. A transaction, so the write is
    checked against what the account holds when it arrives, also when it was queued offline: it only replaces a version
    this device knew about (core/merge.js runWins, #119). seen: the highest u of another device's writes this device had

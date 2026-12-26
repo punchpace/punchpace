@@ -56,7 +56,7 @@ import {
   togglePause,
 } from './runner.js';
 import { copyReport, fillReport, openSettings, resetAll, setMode, setOpt, setStats, setTimer } from './settings.js';
-import { countOpen } from './stats.js';
+import { countOpen, loadCounts } from './stats.js';
 import {
   BG,
   bgOff,
@@ -261,6 +261,7 @@ acts({
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
   setStats: (el) => setStats(el.checked),
+  loadCounts: (el) => loadCounts(el),
   // the editor (ui/outline.js)
   e2Name: (el) => {
     eName.value = el.value;

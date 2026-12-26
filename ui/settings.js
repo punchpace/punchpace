@@ -5,8 +5,8 @@ import { toast } from './html.js';
 import { recentErrors } from './errors.js';
 import { sndForm, vdShow, volCtl, volShow } from './sound.js';
 import { S, persist } from './storage.js';
-import { cloud, resetDevice, resetShow, setSync, syncCard, syncState } from './sync.js';
-import { statsSwitched } from './stats.js';
+import { CLOUD, CU, cloud, resetDevice, resetShow, setSync, syncCard, syncState } from './sync.js';
+import { countsShow, statsSwitched } from './stats.js';
 import { MODES, applyMode, modeOf } from './theme.js';
 import { renderParts, show } from './views.js';
 // Reset all: the whole device starts over; only while signed out (ui/sync.js resetDevice)
@@ -82,6 +82,7 @@ function openSettings() {
   cloud();
   document.getElementById('syncCard').innerHTML = syncCard();
   resetShow();
+  countsShow(CLOUD, CU);
   setSync(syncState);
   show('set');
 }

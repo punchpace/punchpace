@@ -358,6 +358,30 @@ describe('usage counts', () => {
     expect(await read('stats/2026-12-10', 'alice')).toBe(401);
   });
 
+  it('only an account listed under admins reads the counts (#277)', async () => {
+    expect(await call('PUT', 'admins', 'owner', { alice: true, bob: false })).toBe(200);
+    expect(await read('stats', 'alice')).toBe(200);
+    expect(await read('stats/2026-12-10', 'alice')).toBe(200);
+    for (const as of ['bob', 'carol', null]) {
+      expect(await read('stats', as)).toBe(401);
+      expect(await read('stats/2026-12-10', as)).toBe(401);
+    }
+  });
+
+  it('an account reads only whether it is an admin itself, and nobody can make one', async () => {
+    expect(await call('PUT', 'admins', 'owner', { alice: true })).toBe(200);
+    expect(await read('admins/alice', 'alice')).toBe(200);
+    expect(await read('admins/bob', 'bob')).toBe(200);
+    expect(await read('admins/alice', 'bob')).toBe(401);
+    expect(await read('admins/alice', null)).toBe(401);
+    expect(await read('admins', 'alice')).toBe(401);
+    for (const as of ['alice', 'bob', null]) {
+      expect(await call('PUT', 'admins/bob', as, true)).toBe(401);
+      expect(await call('DELETE', 'admins/alice', as)).toBe(401);
+    }
+    expect(await stored('admins')).toEqual({ alice: true });
+  });
+
   it("can't lower, reset, delete or overwrite a count", async () => {
     expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(5) })).toBe(200);
     expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(-1) })).toBe(401);

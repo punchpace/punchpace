@@ -6,7 +6,7 @@
    legend at the bottom names the colours. What each day holds comes from weekDays in core/schedule.js. */
 import { does } from './actions.js';
 import { WHEN, dayLine, heatLevels, partOf, streakOf, weekDays } from '../core/schedule.js';
-import { dayAdd, dk, kd, weekStart } from '../core/time.js';
+import { dayAdd, dk, kd, weekRange, weekStart } from '../core/time.js';
 import { heatmap } from './history.js';
 import { esc, rc, svgi } from './html.js';
 // The shared data keeps its short names for now (H: history, R: routines): they are renamed in storage.js and every
@@ -54,13 +54,7 @@ function renderWeek() {
 // "16 – 22 Nov", both months when the week spans two; this week adds the streak, next week says it is as planned. Short month names, so it fits on one
 // line beside ‹ › on a phone
 function weekLine(start, today) {
-  const from = kd(start),
-    to = kd(dayAdd(start, 6)),
-    month = (d) => d.toLocaleDateString('en', { month: 'short' }),
-    range =
-      from.getMonth() === to.getMonth()
-        ? `${from.getDate()} – ${to.getDate()} ${month(to)}`
-        : `${from.getDate()} ${month(from)} – ${to.getDate()} ${month(to)}`,
+  const range = weekRange(start),
     streak = start === weekStart(today) ? streakOf(H).cur : 0;
   if (start > weekStart(today)) return `${range} · as planned`;
   return range + (streak ? ` · streak ${streak} day${streak > 1 ? 's' : ''}` : '');

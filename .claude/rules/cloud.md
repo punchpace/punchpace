@@ -47,7 +47,10 @@ The config in it is public; access is limited by `database.rules.json`.
 
 - `ui/stats.js` counts events from `core/stats.js` in `rf2_stats` and sends them to `stats/<day>/<event>` in one PATCH with server increments, on opening the app and when it's hidden.
   Only `punchpace.app` sends (not previews, tests or local runs); Settings → About → Share usage counts (`S.stats`) turns it off.
-- The rules let anyone, signed in or not, add 1 to 50 to a known event on a date, and nobody read: `npm run stats` reads with the Firebase CLI as a project member.
+- The rules let anyone, signed in or not, add 1 to 50 to a known event on a date.
+  Only an account listed under `admins/<uid>: true` may read them (#277); `npm run stats` reads with the Firebase CLI as a project member.
+- `admins/` is data, not a rule: add or remove an account by hand in the Firebase console (Realtime Database → Data).
+  No account can write it, and each can read only its own entry, which is how the app knows whether to show Settings → About → Usage counts per week (`countsShow` in `ui/stats.js`, `statsWeeks` in `core/stats.js`).
   A new event needs its name in `EVENTS`, a rule, and a line in `privacy.html`.
 - The counts are sent by REST without App Check, so this only works while App Check isn't enforced on the Realtime Database.
 
