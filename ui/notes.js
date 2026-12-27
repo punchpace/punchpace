@@ -2,7 +2,7 @@
    as HTML, since notes can come from someone else's file: a script or a tag in them shows as text. */
 import { noteParts } from '../core/notes.js';
 
-const TAG = { h: 'h4', p: 'p', b: 'strong', i: 'em' };
+const TAG = { h: 'h5', p: 'p', b: 'strong', i: 'em' };
 function pieces(el, list) {
   for (const x of list) {
     if (x.t === 'text') {

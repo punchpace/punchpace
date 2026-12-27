@@ -78,6 +78,7 @@ function renderAbout() {
   if (cur.id !== notesOf) e2AllNotes(false);
   notesOf = cur.id;
   showNotes(e2Notes, a.notes);
+  e2NotesG.hidden = !a.notes;
   notesFit();
 }
 /* long notes take three lines on the card (styles.css, .e2notes); Show all opens them in place and Show less cuts

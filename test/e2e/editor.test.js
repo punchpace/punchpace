@@ -940,6 +940,24 @@ test('notes show their headings, lists, bold, italics and links, and a heading g
   expect(gaps.below).toBeLessThan(gaps.above);
 });
 
+test('the notes on the card stand apart from the settings under their own heading, gone without notes', async ({
+  page,
+}) => {
+  await newRoutine(page);
+  const head = page.locator('#e2About').getByRole('heading', { name: 'Notes', exact: true });
+  await expect(head).toBeHidden();
+  await writeNotes(page, '- Bounce lightly');
+  await expect(head).toBeVisible();
+  const { above, below } = await head.evaluate((h) => {
+    const r = h.getBoundingClientRect();
+    return {
+      above: Math.round(r.top - document.getElementById('e2How').getBoundingClientRect().bottom),
+      below: Math.round(document.getElementById('e2Notes').getBoundingClientRect().top - r.bottom),
+    };
+  });
+  expect({ above, below }).toEqual({ above: 20, below: 8 });
+});
+
 test('script and HTML in notes show as text', async ({ page }) => {
   await newRoutine(page);
   const evil = '<img src=x onerror="window.hit=1"> <script>window.hit=1</script> [tap](javascript:window.hit=1)';
