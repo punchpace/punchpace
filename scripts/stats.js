@@ -1,6 +1,6 @@
 // `npm run stats [days]`: the usage counts (core/stats.js, issue 129) per day, for the last 30 days or the days given.
 // Reads stats/ from the live database with the Firebase CLI, so it needs `npx firebase-tools login` once, as an
-// account with access to the Firebase project; nobody else can read the counts (database.rules.json).
+// account with access to the Firebase project. The app shows them per week to accounts under admins/ (issue 277).
 import { execFileSync } from 'node:child_process';
 import { statsTable } from '../core/stats.js';
 import { dk } from '../core/time.js';

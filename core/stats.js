@@ -1,7 +1,7 @@
 /* Usage counts (issue 129): how often the app is opened and its main features used, as totals per day and nothing else.
    No device code, account, routine name or any other content is ever counted: only the event names below.
    Counts wait on the device (a queue) and go to the database in one write, which only adds to each day's totals. */
-import { dayAdd, dk } from './time.js';
+import { dayAdd, dk, weekStart } from './time.js';
 
 /** The database the counts go to: the app's own (cloud.js FIREBASE_CONFIG.databaseURL), under `stats/`. */
 const STATS_DB = 'https://workout-pacer-default-rtdb.europe-west1.firebasedatabase.app';
@@ -28,6 +28,8 @@ const EVENTS = /** @type {const} */ ([
 const MAX_ADD = 50;
 /** Days kept while offline; older counts are dropped rather than sent late. */
 const KEEP_DAYS = 14;
+/** Weeks shown in Settings to who may read the counts (issue 277). */
+const STAT_WEEKS = 4;
 
 /**
  * The queue with one more of `ev` today. Unknown events are ignored; a count stops at MAX_ADD, so a queue is always
@@ -145,16 +147,57 @@ function statsTable(data, today, days) {
   return [line(all[0]), ...rows.map(line), line(total)].join('\n');
 }
 
+/**
+ * @typedef {object} StatWeek
+ * @property {string} start its Monday ('2026-12-07')
+ * @property {Record<StatEvent, number>} n how often each event was counted that week
+ * @property {{ installed: number | null, account: number | null, partsOff: number | null, next: number | null,
+ *   done: number | null }} pct whole percentages: installed, signed in and parts off of the times opened, from Up next
+ *   and finished of the workouts started; null when there was nothing to compare with
+ */
+
+/**
+ * The counts per week, Monday to Sunday, this week so far first; weeks without counts included.
+ * @param {Record<string, Record<string, number>> | null} data what's stored under `stats/`
+ * @param {string} today '2026-12-10'
+ * @param {number} [weeks] how many weeks, this one included
+ * @returns {StatWeek[]}
+ */
+function statsWeeks(data, today, weeks = STAT_WEEKS) {
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = dayAdd(weekStart(today), -7 * i),
+      n = /** @type {Record<StatEvent, number>} */ ({});
+    EVENTS.forEach((ev) => {
+      n[ev] = 0;
+      for (let d = 0; d < 7; d++) n[ev] += data?.[dayAdd(start, d)]?.[ev] || 0;
+    });
+    return {
+      start,
+      n,
+      pct: {
+        installed: pct(n.open_app, n.open),
+        account: pct(n.open_account, n.open),
+        partsOff: pct(n.open_parts_off, n.open),
+        next: pct(n.run_start_next, n.run_start),
+        done: pct(n.run_done, n.run_start),
+      },
+    };
+  });
+}
+
 export {
   STATS_DB,
   STATS_HOST,
   EVENTS,
   MAX_ADD,
   KEEP_DAYS,
+  STAT_WEEKS,
   addCount,
   tidy,
   patchOf,
   mergeCounts,
   openEvents,
   statsTable,
+  statsWeeks,
 };

@@ -55,6 +55,19 @@ const dayAdd = (k, n) => {
   return dk(d.getTime());
 };
 const weekStart = (k) => dayAdd(k, -((kd(k).getDay() + 6) % 7));
+/**
+ * A week in short words: "16 – 22 Nov", both months when it spans two.
+ * @param {string} start its Monday ('2026-11-16')
+ * @returns {string}
+ */
+function weekRange(start) {
+  const from = kd(start),
+    to = kd(dayAdd(start, 6)),
+    end = `${to.getDate()} ${MON[to.getMonth()]}`;
+  return from.getMonth() === to.getMonth()
+    ? `${from.getDate()} – ${end}`
+    : `${from.getDate()} ${MON[from.getMonth()]} – ${end}`;
+}
 /* a past day in words, for "Last done …": Today, Yesterday, the weekday within the last week, else 12 Nov (with the
    year when it isn't this year) */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -73,4 +86,4 @@ const mmss = (e) => {
     s = e % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 };
-export { fmt, parseDur, fmtDur, durWords, durStepSize, hhmm, dk, kd, dayAdd, weekStart, dayWords, mmss };
+export { fmt, parseDur, fmtDur, durWords, durStepSize, hhmm, dk, kd, dayAdd, weekStart, weekRange, dayWords, mmss };

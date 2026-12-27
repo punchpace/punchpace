@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { dayAdd, dayWords, dk, durStepSize, durWords, fmt, fmtDur, mmss, parseDur, weekStart } from '../core/time.js';
+import {
+  dayAdd,
+  dayWords,
+  dk,
+  durStepSize,
+  durWords,
+  fmt,
+  fmtDur,
+  mmss,
+  parseDur,
+  weekRange,
+  weekStart,
+} from '../core/time.js';
 
 describe('parseDur: durations as people type them', () => {
   it.each([
@@ -114,5 +126,12 @@ describe('dayWords: a past day for "Last done"', () => {
   it('a week or more ago: the date, with the year only when it is another year', () => {
     expect(dayWords('2026-11-12', today)).toBe('12 Nov');
     expect(dayWords('2025-12-31', today)).toBe('31 Dec 2025');
+  });
+});
+
+describe('weekRange: a week in short words', () => {
+  it('names the month once, or both when the week spans two', () => {
+    expect(weekRange('2026-11-16')).toBe('16 – 22 Nov');
+    expect(weekRange('2026-12-28')).toBe('28 Dec – 3 Jan');
   });
 });

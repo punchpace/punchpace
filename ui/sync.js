@@ -39,6 +39,7 @@ import {
   whoAmI,
 } from './runner.js';
 import { bgOn, hush } from './sound.js';
+import { countsShow } from './stats.js';
 import {
   H,
   HDEL,
@@ -754,6 +755,7 @@ function refreshAcct() {
   document.getElementById('syncCard').innerHTML = syncCard();
   setSync(syncState);
   resetShow();
+  countsShow(CLOUD, CU);
 }
 function syncCard() {
   const h = `<h4 class="ssub">Account &amp; sync</h4>`,

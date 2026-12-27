@@ -5,6 +5,7 @@
    text size without anything sticking out sideways at 320px wide, home's cards wrap their text instead of running it
    under their buttons, and reduce motion stops the flash and pop. */
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures.js';
 
 // New routine is on the Routines page (#207): opened from Home's All routines, unless it is open already
@@ -1664,6 +1665,63 @@ test('Settings: every card spaces its parts with one rule', async ({ page }) => 
   await page.locator('#reportInfo summary').click();
   await expect(page.locator('#reportPreview')).not.toBeEmpty();
   expect(await settingsGaps(page)).toEqual([]);
+});
+
+// Settings → About → Usage counts per week (#277), signed in through the stand-in for cloud.js
+test.describe('usage counts in Settings', () => {
+  test.use({ serviceWorkers: 'block' });
+  const FAKE = readFileSync(new URL('./fake-cloud.js', import.meta.url), 'utf8');
+  async function settings(page, stats) {
+    await page.route('**/cloud.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9)); // a Thursday
+    await page.addInitScript((stats) => {
+      window.ppGetRun = async () => null;
+      window.ppSetRun = async () => {};
+      window.ppStats = stats;
+    }, stats);
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.locator('#syncCard').getByRole('button', { name: 'Sign out' })).toBeVisible();
+  }
+
+  test('an account that may read them sees the last 4 weeks', async ({ page }) => {
+    await settings(page, {
+      '2026-12-10': { open: 42, open_app: 30, open_account: 28, open_parts_off: 2, run_start: 10, run_start_next: 6 },
+      '2026-12-07': { run_done: 8, routine_new: 1 },
+      '2026-11-29': { open: 5 },
+      '2026-11-15': { open: 99 },
+    });
+    const group = page.locator('#countsGrp');
+    await group.getByRole('button', { name: 'Show counts' }).click();
+    const rows = group.locator('.srow');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('This week');
+    await expect(rows.nth(0)).toContainText('Opened 42 · installed 71% · signed in 67%');
+    await expect(rows.nth(0)).toContainText('Parts of the day off 5% · new routines 1');
+    await expect(rows.nth(0)).toContainText('Started 10 · finished 80% · from Up next 60%');
+    await expect(rows.nth(1)).toContainText('30 Nov – 6 Dec');
+    await expect(rows.nth(1)).toContainText('Started 0 · finished – · from Up next –');
+    await expect(group).not.toContainText('99');
+    // again: the rows are replaced, not added to
+    await group.getByRole('button', { name: 'Refresh' }).click();
+    await expect(rows).toHaveCount(4);
+    // this part only: signed in, the account's rows above have a gap and a narrow button of their own to fix
+    expect((await settingsGaps(page)).filter((g) => g.startsWith('About'))).toEqual([]);
+    expect(await spacingProblems(page, '#countsGrp')).toEqual([]);
+    await check(page, '#countsGrp');
+    // signed out: gone with the account
+    await page.locator('#syncCard').getByRole('button', { name: 'Sign out' }).click();
+    const sure = page.locator('.ask button', { hasText: 'Sign out' }).first();
+    if (await sure.isVisible()) await sure.click();
+    await expect(group).toBeHidden();
+    await expect(group).toBeEmpty();
+  });
+
+  test('any other account has no such group', async ({ page }) => {
+    await settings(page, null);
+    await page.waitForTimeout(300); // the answer that this account isn't on the list has arrived
+    await expect(page.locator('#countsGrp')).toBeHidden();
+  });
 });
 
 test('Settings → Timer: the bar by default, the circle once chosen, and the choice stays', async ({ page }) => {
