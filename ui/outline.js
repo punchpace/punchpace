@@ -22,6 +22,7 @@ import * as SH from './sheets.js';
 import { sortable } from './drag.js';
 import { COLORS, esc, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
+import { showNotes } from './notes.js';
 import { partsOn } from './views.js';
 import { S, store } from './storage.js';
 /* wide enough for two columns (issue 156): what you open shows in a panel beside the outline instead of a sheet over
@@ -76,7 +77,7 @@ function renderAbout() {
   // another routine opens with its notes cut again
   if (cur.id !== notesOf) e2AllNotes(false);
   notesOf = cur.id;
-  e2Notes.textContent = a.notes;
+  showNotes(e2Notes, a.notes);
   notesFit();
 }
 /* long notes take three lines on the card (styles.css, .e2notes); Show all opens them in place and Show less cuts
@@ -84,14 +85,20 @@ function renderAbout() {
    changes (the card is hidden when the panel shows something else, so it's measured again once it's back) */
 let notesOf = null;
 function notesFit() {
-  const h = e2Notes.clientHeight;
-  // open, the notes are cut only if they're taller than three lines
-  const more = e2Notes.classList.contains('all')
-    ? h > 3 * parseFloat(getComputedStyle(e2Notes).lineHeight) + 1
-    : e2Notes.scrollHeight > h + 1;
-  e2All.hidden = !more;
+  // measured as cut, open or not: headings and lists have gaps between them, so a height doesn't say how many lines
+  const all = e2Notes.classList.contains('all');
+  e2Notes.classList.remove('all');
+  e2All.hidden = e2Notes.scrollHeight <= e2Notes.clientHeight + 1;
+  e2Notes.classList.toggle('all', all);
 }
 new ResizeObserver(notesFit).observe(e2Notes);
+// a link past the cut, reached with the keyboard: the notes open, so the focus is never on something you can't see
+e2Notes.addEventListener('focusin', (e) => {
+  if (e2Notes.classList.contains('all')) return;
+  const cut =
+    e2Notes.scrollTop > 0 || e.target.getBoundingClientRect().bottom > e2Notes.getBoundingClientRect().bottom + 1;
+  if (cut) e2AllNotes(true);
+});
 function e2AllNotes(on = !e2Notes.classList.contains('all')) {
   e2Notes.classList.toggle('all', on);
   e2All.setAttribute('aria-expanded', String(on));

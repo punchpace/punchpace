@@ -782,7 +782,7 @@ test('routine settings: no icon, every setting, Done goes back to the editor', a
   await expect(page.locator('#e2About')).toContainText(
     'Get ready 0:10 · sound from Settings · logged, not for streaks',
   );
-  await expect(page.locator('#e2About')).toContainText('“Breathe”');
+  await expect(page.locator('#e2About')).toContainText('Breathe');
   // Back does the same
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await set.getByRole('button', { name: 'Back', exact: true }).click();
@@ -878,7 +878,7 @@ test('multi-line notes keep their lines on the card', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await page.locator('#e2Set').getByLabel('Notes').fill('Warm up first\nThen go');
   await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
-  expect(await page.locator('#e2Notes').evaluate((e) => e.innerText)).toBe('“Warm up first\nThen go”');
+  expect(await page.locator('#e2Notes').evaluate((e) => e.innerText)).toBe('Warm up first\nThen go');
   // short notes: nothing to show all of
   await expect(page.locator('#e2All')).toBeHidden();
 });
@@ -911,8 +911,87 @@ test('long notes take three lines on the card, Show all opens them there, and Ed
   await expect(page.locator('#e2Set').getByLabel('Notes')).toHaveValue(long.join('\n'));
 });
 
+// Styled notes (#136)
+async function writeNotes(page, text) {
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await page.locator('#e2Set').getByLabel('Notes').fill(text);
+  await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
+}
+test('notes show their headings, lists, bold, italics and links, and a heading goes with what it heads', async ({
+  page,
+}) => {
+  await newRoutine(page);
+  await writeNotes(
+    page,
+    'Go *slowly*.\n\n## Dead bug\n**Left:**\n1. Arm back\n2. Leg out\n\n- See [the video](https://example.com/v)',
+  );
+  await page.getByRole('button', { name: 'Show all' }).click();
+  const notes = page.locator('#e2Notes');
+  await expect(notes.getByRole('heading', { name: 'Dead bug' })).toBeVisible();
+  await expect(notes.locator('em')).toHaveText('slowly');
+  await expect(notes.locator('strong')).toHaveText('Left:');
+  await expect(notes.locator('ol > li')).toHaveText(['Arm back', 'Leg out']);
+  await expect(notes.getByRole('link', { name: 'the video' })).toHaveAttribute('href', 'https://example.com/v');
+  await expect(notes.getByRole('link')).toHaveAttribute('rel', /noopener/);
+  const gaps = await notes.evaluate((e) => {
+    const r = [...e.children].map((k) => k.getBoundingClientRect());
+    return { above: r[1].top - r[0].bottom, below: r[2].top - r[1].bottom };
+  });
+  expect(gaps.below).toBeLessThan(gaps.above);
+});
+
+test('script and HTML in notes show as text', async ({ page }) => {
+  await newRoutine(page);
+  const evil = '<img src=x onerror="window.hit=1"> <script>window.hit=1</script> [tap](javascript:window.hit=1)';
+  await writeNotes(page, evil);
+  const notes = page.locator('#e2Notes');
+  await expect(notes).toHaveText(evil);
+  expect(await notes.evaluate((e) => e.querySelectorAll('img, script, a').length)).toBe(0);
+  expect(await page.evaluate(() => window.hit)).toBeUndefined();
+});
+
+test('styled notes are cut at three lines too, also inside a list, and a link past the cut opens them', async ({
+  page,
+}) => {
+  await newRoutine(page);
+  await writeNotes(page, '## Setup\n- One\n- Two\n- Three\n- [Four](https://example.com/4)');
+  const notes = page.locator('#e2Notes');
+  const all = page.getByRole('button', { name: 'Show all' });
+  await expect(all).toBeVisible();
+  // the cut falls between the items: the second shows whole, the third not at all
+  const cut = () =>
+    notes.evaluate((e) => {
+      const end = e.getBoundingClientRect().bottom;
+      return [...e.querySelectorAll('li')].map((l) => l.getBoundingClientRect().bottom <= end + 1);
+    });
+  expect(await cut()).toEqual([true, true, false, false]);
+  await page.getByRole('button', { name: 'Edit routine settings' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(notes.getByRole('link', { name: 'Four' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Show less' })).toBeVisible();
+  expect(await cut()).toEqual([true, true, true, true]);
+  await page.getByRole('button', { name: 'Show less' }).click();
+  expect(await cut()).toEqual([true, true, false, false]);
+});
+
 test.describe('with text at 200%', () => {
   test.use({ viewport: { width: 320, height: 640 } });
+  test("the numbers of a list in the notes aren't cut off", async ({ page, context }) => {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await page.reload();
+    await newRoutine(page);
+    await writeNotes(page, '10. Arm back\n11. Leg out');
+    // a list's number hangs in its indent, and what sticks out of the notes is cut
+    const { room, number } = await page.locator('#e2Notes ol').evaluate((l) => {
+      const cs = getComputedStyle(l);
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = cs.font;
+      return { room: parseFloat(cs.paddingInlineStart), number: c.measureText('10. ').width };
+    });
+    expect(number).toBeGreaterThan(30); // the text really is at 200%
+    expect(room).toBeGreaterThanOrEqual(number);
+  });
   test("a row's name and its time don't run into each other", async ({ page, context }) => {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
@@ -1156,7 +1235,7 @@ test.describe('on a computer', () => {
     const card = page.locator('#e2About');
     await expect(card).toContainText('Mon');
     await expect(card).toContainText('not logged');
-    await expect(card).toContainText('“Hands up”');
+    await expect(card).toContainText('Hands up');
     const colour = (sel) =>
       page
         .locator(sel)

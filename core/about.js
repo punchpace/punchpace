@@ -11,7 +11,7 @@ const LOG = { streak: 'logged, counts for streaks', log: 'logged, not for streak
 
 /**
  * The card's lines. `when`: part of day (only while parts of the day are on) and days; `more`: get ready, sound and
- * logging; `notes`: the notes in quotes, or '' without any.
+ * logging; `notes`: the notes as typed (core/notes.js reads their styling), or '' without any.
  * @param {Routine} r
  * @param {{ parts: boolean }} o parts: whether parts of the day are on (Settings)
  * @returns {{ when: string, more: string, notes: string }}
@@ -24,8 +24,7 @@ function aboutRoutine(r, o) {
     r.snd ? 'own sound' : 'sound from Settings',
     LOG[logMode(r)],
   ].join(' · ');
-  const n = (r.notes || '').trim();
-  return { when, more, notes: n ? `“${n}”` : '' };
+  return { when, more, notes: (r.notes || '').trim() };
 }
 
 export { aboutRoutine };

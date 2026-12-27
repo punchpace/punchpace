@@ -3720,8 +3720,9 @@ pre.report {
   background: var(--rc);
 }
 .e2notes {
-  font-style: italic;
+  margin-top: var(--space-1); /* 8px under the settings' lines, which are 4px apart */
   white-space: pre-line; /* the notes' own lines */
+  overflow-wrap: anywhere; /* a long address breaks instead of running off the card */
   /* at most three lines, ending in "…", so long notes never fill the panel and push the steps out of view; Edit shows
      them in full, and a screen reader still reads them all */
   display: -webkit-box;
@@ -3730,11 +3731,40 @@ pre.report {
   line-clamp: 3;
   overflow: hidden;
 }
+/* the hint's link example stays in one piece: a space between ] and ( makes it no link */
+.nlink {
+  white-space: nowrap;
+}
 .e2notes:empty {
   display: none;
 }
 .e2notes.all {
   display: block;
+}
+/* styled notes (#136): the parts of the notes 8px apart, a heading 12px under what's before it so it goes with what it
+   heads, list items 4px apart. A heading is bold at the notes' own size: it never competes with the card's */
+.e2notes > * {
+  margin: var(--space-2) 0 0;
+}
+.e2notes > h4 {
+  margin-top: var(--space-3);
+  font-size: inherit;
+}
+.e2notes > :first-child {
+  margin-top: 0;
+}
+.e2notes :is(h4, strong) {
+  font-weight: 700;
+  color: var(--text);
+}
+.e2notes :is(ul, ol) {
+  padding-inline-start: 2em; /* room for the number, which grows with the text: the cut would clip it */
+}
+.e2notes li + li {
+  margin-top: var(--space-1);
+}
+.e2notes a {
+  color: var(--accent-text);
 }
 /* Show all / Show less under the notes: its text on the content edge, its tap area reaching past it */
 .e2all {
