@@ -1667,8 +1667,8 @@ test('Settings: every card spaces its parts with one rule', async ({ page }) => 
   expect(await settingsGaps(page)).toEqual([]);
 });
 
-// Settings → About → Usage counts per week (#277), signed in through the stand-in for cloud.js
-test.describe('usage counts in Settings', () => {
+// Settings signed in, through the stand-in for cloud.js
+test.describe('Settings, signed in', () => {
   test.use({ serviceWorkers: 'block' });
   const FAKE = readFileSync(new URL('./fake-cloud.js', import.meta.url), 'utf8');
   async function settings(page, stats) {
@@ -1683,8 +1683,43 @@ test.describe('usage counts in Settings', () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     await expect(page.locator('#syncCard').getByRole('button', { name: 'Sign out' })).toBeVisible();
   }
+  // the account part's other lines: a sign-in method that couldn't be added, and a sync that failed (with its Retry)
+  async function troubles(page) {
+    await page.locator('#syncCard').getByRole('button', { name: '+ Add GitHub' }).click();
+    await expect(page.locator('#syncCard .amsg')).toBeVisible();
+    await page.evaluate(() => window.ppFail({ code: 'PERMISSION_DENIED' }));
+    await expect(page.locator('#syncRetry')).toBeVisible();
+  }
 
-  test('an account that may read them sees the last 4 weeks', async ({ page }) => {
+  // the account part (issue 328): the same rules as the rest of Settings, light and dark
+  for (const colorScheme of ['light', 'dark'])
+    test(`the account part is spaced, sized and named like the rest, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await settings(page, null);
+      const rules = async (when) => {
+        expect.soft(await settingsGaps(page), `gaps ${when}`).toEqual([]);
+        expect.soft(await spacingProblems(page, '#set'), `spacing ${when}`).toEqual([]);
+        expect.soft(await buttonProblems(page, '#set'), `buttons ${when}`).toEqual([]);
+        await check(page, '#set');
+      };
+      await rules('signed in');
+      await troubles(page);
+      await rules('with a failed sign-in and sync');
+    });
+
+  test('text at 200% on a 320px screen: nothing sticks out sideways', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await settings(page, null);
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('32px');
+    expect.soft(await sideways(page, '#set'), 'signed in').toEqual([]);
+    await troubles(page);
+    expect.soft(await sideways(page, '#set'), 'with a failed sign-in and sync').toEqual([]);
+  });
+
+  // About → Usage counts per week (#277)
+  test('an account that may read the usage counts sees the last 4 weeks', async ({ page }) => {
     await settings(page, {
       '2026-12-10': { open: 42, open_app: 30, open_account: 28, open_parts_off: 2, run_start: 10, run_start_next: 6 },
       '2026-12-07': { run_done: 8, routine_new: 1 },
@@ -1705,8 +1740,7 @@ test.describe('usage counts in Settings', () => {
     // again: the rows are replaced, not added to
     await group.getByRole('button', { name: 'Refresh' }).click();
     await expect(rows).toHaveCount(4);
-    // this part only: signed in, the account's rows above have a gap and a narrow button of their own to fix
-    expect((await settingsGaps(page)).filter((g) => g.startsWith('About'))).toEqual([]);
+    expect(await settingsGaps(page)).toEqual([]);
     expect(await spacingProblems(page, '#countsGrp')).toEqual([]);
     await check(page, '#countsGrp');
     // signed out: gone with the account
@@ -1717,7 +1751,7 @@ test.describe('usage counts in Settings', () => {
     await expect(group).toBeEmpty();
   });
 
-  test('any other account has no such group', async ({ page }) => {
+  test('any other account has no usage counts', async ({ page }) => {
     await settings(page, null);
     await page.waitForTimeout(300); // the answer that this account isn't on the list has arrived
     await expect(page.locator('#countsGrp')).toBeHidden();

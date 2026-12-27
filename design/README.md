@@ -86,6 +86,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   - **Danger**, `.danger` on Quiet or Ghost: the words in `--danger-text`, for taking something away (Delete, Reset all; `.rm` adds the bin).
   - **Icon**: a 44px square with only an icon and a name for screen readers.
   - Buttons side by side are `--button-row-gap` (8px) apart; only a row of icon-only ghost buttons (Home's header) is tighter, as their padding is the gap you see.
+    A row that doesn't fit (large text, a narrow screen) wraps onto the next line, never off the screen (#328).
   - Not text buttons, with looks of their own: list rows (a routine, a week's day, a step), choices (`.seg`, the days, parts of the day, colours), the − / + of a number, the run screen's controls (sized to the screen), the side bar's list, All routines, the timeline heading's Get ready and rounds (its details, in its small type, with a quiet fill so they read as tappable) and the timeline's zoom (`.seg`).
     `test/e2e/a11y.test.js` measures every other button against its kind and every row's gaps.
 - **The editor's fields** (a step's sheet, Routine settings; #243): one control per kind of value, the same everywhere.

@@ -9,6 +9,7 @@ export const now = () => Date.now();
 export async function start(h) {
   hooks = h;
   window.ppRun = (v) => hooks.run(v); // the shared run changed (on this or another device)
+  window.ppFail = (e) => hooks.error(e); // a sync that fails
   setTimeout(async () => {
     const email = 'test@example.com';
     h.user({ uid: 'test', email, name: '', providers: ['google.com'], methods: [{ id: 'google.com', label: email }] });
@@ -26,6 +27,10 @@ export const put = async (list) => {
 // like cloud.js: a write only replaces a version this device knew about (#119)
 export const setRun = async (v, seen) => {
   if (runWins(await window.ppGetRun(), v, seen)) await window.ppSetRun(v);
+};
+// adding a second sign-in method never works here: Settings shows why
+export const link = async () => {
+  throw { code: 'auth/network-request-failed' };
 };
 export const signOut = async () => hooks.user(null);
 export const isAdmin = async () => !!window.ppStats;
