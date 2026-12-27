@@ -3222,6 +3222,7 @@ header {
 }
 .meth {
   display: flex;
+  flex-wrap: wrap; /* with large text, the button goes under the words */
   align-items: center;
   gap: var(--space-2);
   min-height: 40px;
@@ -3231,11 +3232,10 @@ header {
   border-bottom: 1px solid var(--border);
 }
 .meth span {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-block: var(--space-2); /* two lines stay clear of the lines between the rows */
+  overflow-wrap: anywhere; /* a long email address */
 }
 .meth b {
   font-weight: 600;

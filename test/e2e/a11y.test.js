@@ -1691,6 +1691,12 @@ test.describe('Settings, signed in', () => {
     await expect(page.locator('#syncRetry')).toBeVisible();
   }
 
+  // the sign-in methods' words that are cut off instead of wrapping
+  const cutOff = (page) =>
+    page
+      .locator('#syncCard .meth span')
+      .evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+
   // the account part (issue 328): the same rules as the rest of Settings, light and dark
   for (const colorScheme of ['light', 'dark'])
     test(`the account part is spaced, sized and named like the rest, ${colorScheme}`, async ({ page }) => {
@@ -1700,6 +1706,7 @@ test.describe('Settings, signed in', () => {
         expect.soft(await settingsGaps(page), `gaps ${when}`).toEqual([]);
         expect.soft(await spacingProblems(page, '#set'), `spacing ${when}`).toEqual([]);
         expect.soft(await buttonProblems(page, '#set'), `buttons ${when}`).toEqual([]);
+        expect.soft(await cutOff(page), `cut off ${when}`).toEqual([]);
         await check(page, '#set');
       };
       await rules('signed in');
@@ -1714,6 +1721,7 @@ test.describe('Settings, signed in', () => {
     await settings(page, null);
     expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('32px');
     expect.soft(await sideways(page, '#set'), 'signed in').toEqual([]);
+    expect.soft(await cutOff(page), 'cut off').toEqual([]);
     await troubles(page);
     expect.soft(await sideways(page, '#set'), 'with a failed sign-in and sync').toEqual([]);
   });
