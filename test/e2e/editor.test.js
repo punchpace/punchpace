@@ -1172,6 +1172,19 @@ test.describe('on a computer', () => {
     await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
   });
 
+  test('the page never scrolls past the editor with Routine settings open in the panel', async ({ page }) => {
+    await newRoutine(page);
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
+    await expect(page.locator('#e2Set').getByLabel('Notes')).toBeAttached();
+    // a short window, so the panel's last fields are below its edge
+    await page.setViewportSize({ width: 920, height: 763 });
+    const { inside, past } = await page.evaluate(() => ({
+      inside: document.getElementById('eNotes').getBoundingClientRect().bottom - innerHeight,
+      past: document.scrollingElement.scrollHeight - innerHeight,
+    }));
+    expect(inside).toBeGreaterThan(0);
+    expect(past).toBe(0);
+  });
   test("a tap in the panel's empty space leaves it open; the rounds' − + line up with the rest's (#236)", async ({
     page,
   }) => {

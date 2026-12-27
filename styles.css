@@ -4562,7 +4562,11 @@ dialog.sheet > p {
   #edit #e2Panel {
     grid-column: 2;
     grid-row: 2;
-    position: static; /* an open dialog that isn't modal is placed absolutely */
+    /* in its place in the grid (an open dialog that isn't modal is placed absolutely), and holding the hidden labels
+       inside it (.sr, absolute): they'd sit outside its scrolling and make the page longer, an empty space under the
+       editor */
+    position: relative;
+    inset: auto;
     height: auto; /* and as tall as what's in it: here the row's height, scrolling inside */
     max-height: none;
     min-height: 0;
