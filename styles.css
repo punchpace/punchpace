@@ -3204,7 +3204,6 @@ header {
   white-space: nowrap;
 }
 .amsg {
-  margin: 0 0 var(--space-3);
   font-size: var(--fs-sm);
   color: var(--notice);
 }
@@ -3213,7 +3212,6 @@ header {
   color: inherit;
 }
 .anote {
-  margin: 0 0 var(--space-3);
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
@@ -3224,6 +3222,7 @@ header {
 }
 .meth {
   display: flex;
+  flex-wrap: wrap; /* with large text, the button goes under the words */
   align-items: center;
   gap: var(--space-2);
   min-height: 40px;
@@ -3233,11 +3232,10 @@ header {
   border-bottom: 1px solid var(--border);
 }
 .meth span {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-block: var(--space-2); /* two lines stay clear of the lines between the rows */
+  overflow-wrap: anywhere; /* a long email address */
 }
 .meth b {
   font-weight: 600;
@@ -3245,21 +3243,25 @@ header {
 .sstat {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
+  gap: var(--button-row-gap);
 }
-.sstat .ghost {
-  padding: var(--space-1) var(--space-2);
+/* Sync now: an Icon button, 44px square */
+.sstat .icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-target);
+  padding: 0;
 }
 .sstat [hidden] {
   display: none;
 }
 .acct-row {
   display: flex;
+  flex-wrap: wrap; /* with large text, Delete account goes under Sign out */
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+  gap: var(--button-row-gap);
 }
 dialog.ask {
   background: var(--surface);
