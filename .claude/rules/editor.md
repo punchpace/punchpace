@@ -7,6 +7,7 @@ paths:
   - 'core/preview.js'
   - 'core/timeline.js'
   - 'core/about.js'
+  - 'core/notes.js'
   - 'test/e2e/editor.test.js'
 ---
 
@@ -35,6 +36,7 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
   A part narrower than a tile's padding is a strip (`.tls.tiny`); the timeline's arrows and the step list still reach it.
   The switch is hidden when both would look the same (`scaleDiffers`); switching goes back to zoom 1.
 - A Routine settings card (its text from `core/about.js`) and the steps as rows in the routine's colour, only the steps numbered (new steps from `newBlock` in `core/routine.js`).
+  Its notes are a group of their own under a Notes heading, hidden without notes; they are styled (`ui/notes.js`, #136) and cut at three lines; `notesFit` measures the cut from the rendered notes, and a link reached past the cut opens them.
 - A test run stopped returns to the editor (`afterTest`).
 
 It writes the routine through fields that `ui/editor.js` reads (`readHead`, autosave).

@@ -3719,9 +3719,23 @@ pre.report {
   border-radius: var(--radius-round);
   background: var(--rc);
 }
+/* the notes, a group of their own (design/README.md, spacing): 20px under the settings' lines, 8px under their heading,
+   so it's clear where they start; the Steps heading comes after them */
+.e2noteg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-5) - var(--space-2));
+}
+.e2noteg[hidden] {
+  display: none;
+}
+.e2noteg .ssub {
+  margin: 0;
+}
 .e2notes {
-  font-style: italic;
   white-space: pre-line; /* the notes' own lines */
+  overflow-wrap: anywhere; /* a long address breaks instead of running off the card */
   /* at most three lines, ending in "…", so long notes never fill the panel and push the steps out of view; Edit shows
      them in full, and a screen reader still reads them all */
   display: -webkit-box;
@@ -3730,17 +3744,43 @@ pre.report {
   line-clamp: 3;
   overflow: hidden;
 }
-.e2notes:empty {
-  display: none;
+/* the hint's link example stays in one piece: a space between ] and ( makes it no link */
+.nlink {
+  white-space: nowrap;
 }
 .e2notes.all {
   display: block;
+}
+/* styled notes (#136): the parts of the notes 8px apart, a heading 12px under what's before it so it goes with what it
+   heads, list items 4px apart. A heading is bold at the notes' own size: it never competes with the card's */
+.e2notes > * {
+  margin: var(--space-2) 0 0;
+}
+.e2notes > h5 {
+  margin-top: var(--space-3);
+  font-size: inherit;
+}
+.e2notes > :first-child {
+  margin-top: 0;
+}
+.e2notes :is(h5, strong) {
+  font-weight: 700;
+  color: var(--text);
+}
+.e2notes :is(ul, ol) {
+  padding-inline-start: 2em; /* room for the number, which grows with the text: the cut would clip it */
+}
+.e2notes li + li {
+  margin-top: var(--space-1);
+}
+.e2notes a {
+  color: var(--accent-text);
 }
 /* Show all / Show less under the notes: its text on the content edge, its tap area reaching past it */
 .e2all {
   align-self: flex-start;
   margin-inline-start: calc(-1 * var(--button-padding-inline));
-  margin-block: calc(-1 * var(--space-2));
+  margin-block: calc(-1 * var(--space-3));
 }
 /* the card and the steps: on a phone each a section of the editor's stack (the holder adds no box), on a wide screen
    the panel (below) */
@@ -4532,7 +4572,11 @@ dialog.sheet > p {
   #edit #e2Panel {
     grid-column: 2;
     grid-row: 2;
-    position: static; /* an open dialog that isn't modal is placed absolutely */
+    /* in its place in the grid (an open dialog that isn't modal is placed absolutely), and holding the hidden labels
+       inside it (.sr, absolute): they'd sit outside its scrolling and make the page longer, an empty space under the
+       editor */
+    position: relative;
+    inset: auto;
     height: auto; /* and as tall as what's in it: here the row's height, scrolling inside */
     max-height: none;
     min-height: 0;

@@ -391,7 +391,11 @@
               <div class="e2ablines">
                 <span class="e2when"><span class="dot" aria-hidden="true"></span><span id="e2When"></span></span>
                 <span id="e2How" class="muted"></span>
-                <span id="e2Notes" class="muted e2notes"></span>
+              </div>
+              <!-- a topic of its own under the settings lines; hidden without notes -->
+              <div id="e2NotesG" class="e2noteg" hidden>
+                <h4 class="ssub">Notes</h4>
+                <div id="e2Notes" class="muted e2notes"></div>
                 <!-- shown only when the notes are cut to three lines (ui/outline.js, notesFit) -->
                 <button
                   class="ghost e2all"
@@ -500,7 +504,11 @@
           <section class="e2sec">
             <h3 class="sech">Notes</h3>
             <div id="eNotesW">
-              <label for="eNotes" class="sr">Notes</label><textarea id="eNotes" rows="3"></textarea>
+              <label for="eNotes" class="sr">Notes</label
+              ><textarea id="eNotes" rows="3" aria-describedby="eNotesH"></textarea>
+              <p id="eNotesH" class="fhint">
+                Style with **bold**, *italics*, - lists and <span class="nlink">[links](https://…)</span>.
+              </p>
             </div>
           </section>
           <div class="row">

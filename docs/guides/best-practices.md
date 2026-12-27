@@ -7,6 +7,7 @@ What makes a routine easy to follow with your eyes off the screen.
 - Cues say what to do, in plain words: _Right knee: lift forward, swing out, down_, not the exercise's name.
 - Start with the body part, then the movement, so you know what to move first.
 - One instruction per cue; save the details for the routine's notes.
+- Notes can have `**bold**`, `*italics*`, lists (lines starting with `-` or `1.`), `## headings` and `[links](https://punchpace.app)`, so longer instructions stay easy to read.
 
 ## Pick the right pace
 

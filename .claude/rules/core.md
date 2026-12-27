@@ -27,6 +27,8 @@ What each module holds:
 - `timeline.js`: the editor's timeline, a routine as the parts it runs, each with its block.
 - `preview.js`: what the editor's preview shows, and the timeline's `layout`.
 - `about.js`: what the editor's settings and notes card says.
+- `notes.js`: a routine's notes read as a small piece of Markdown (#136): headings, lists, bold, italics and `https://` or `http://` links; anything else stays as typed.
+  It never makes HTML: `ui/notes.js` builds the elements with text only, so a tag or script in a note shows as text.
 - `windows.js`: what another open window's storage change means, and which window of this device plays a running workout (`playsHere`, `restoreAs`, `isCopy`, `runWhere`; #79, `docs/multi-device.md`).
   Anything that clears this device's data writes `WIPE_KEY` so the other windows reload.
   A sync's answer is merged into what's stored now, read again first if another window wrote meanwhile (`staleData` in `ui/storage.js`, #260).

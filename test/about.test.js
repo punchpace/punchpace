@@ -29,8 +29,8 @@ describe('aboutRoutine: the editor card that sums up a routine’s settings', ()
       'Get ready 0:10 · sound from Settings · not logged',
     );
   });
-  it('quotes the notes, trimmed, and is empty without them', () => {
-    expect(aboutRoutine({ ...base, notes: ' Breathe out. ' }, { parts: true }).notes).toBe('“Breathe out.”');
+  it('gives the notes trimmed, and is empty without them', () => {
+    expect(aboutRoutine({ ...base, notes: ' Breathe out. ' }, { parts: true }).notes).toBe('Breathe out.');
     expect(aboutRoutine({ ...base, notes: '   ' }, { parts: true }).notes).toBe('');
     expect(aboutRoutine(base, { parts: true }).notes).toBe('');
   });
