@@ -8,7 +8,7 @@ import { fmt, fmtDur } from '../core/time.js';
 import { noteParts } from '../core/notes.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
-import { COLORS, NEWER, esc, outside, rc, svgi, toast } from './html.js';
+import { COLORS, NEWER, esc, rc, svgi, toast } from './html.js';
 import { showNotes } from './notes.js';
 import {
   BG,
@@ -588,9 +588,10 @@ function ppIcon() {
   }
   notesUI();
 }
-/* the routine's notes (issue 331), to read before you start or while paused, never over a running step: the button
-   shows in Get ready and while paused, and keeps its room in between so nothing moves. Opening them in Get ready
-   pauses the workout, as any pause on every device; closing them then goes on */
+/* the routine's notes (issue 331), to read before you start or while paused, never instead of a running step: the button
+   shows in Get ready and while paused, and keeps its room in between so nothing moves. The notes take the step's place
+   on the run screen itself, with the controls still there. Opening them in Get ready pauses the workout, as any pause
+   on every device; closing them then goes on */
 let READ = null; // the pause that opening the notes made: the workout and its time
 const canRead = () => {
   const s = X && X.steps && X.steps[X.i];
@@ -600,7 +601,12 @@ function notesUI() {
   const on = canRead();
   if (!on && document.activeElement === runNotesB) pp.focus({ preventScroll: true }); // it's going away
   runNotesB.classList.toggle('off', !on);
-  if (!X || X.p == null) closeNotes(); // resumed on another device, also in Get ready
+  if (!X || X.p == null) closeNotes(); // resumed, here or on another device
+}
+function notesShown(on) {
+  runNotes.hidden = !on;
+  run.classList.toggle('reading', on);
+  runNotesB.setAttribute('aria-expanded', on);
 }
 function openNotes() {
   if (!canRead()) return;
@@ -610,27 +616,22 @@ function openNotes() {
     READ = { sid: X.sid, p: X.p };
   }
   showNotes(runNotesL, X.r.notes);
-  runNotes.showModal();
+  notesShown(true);
   runNotes.scrollTop = 0;
-  runNotesT.focus();
+  runNotesT.focus({ preventScroll: true });
 }
-// true when they were open
+/* closed in any way (×, Esc, Back, Resume, another step): go on, unless the workout changed meanwhile (stopped, or
+   resumed, paused again or taken over on another device). True when they were open */
 function closeNotes() {
-  if (!runNotes.open) return false;
-  runNotes.close();
+  if (runNotes.hidden) return false;
+  const was = READ,
+    inside = runNotes.contains(document.activeElement);
+  READ = null;
+  notesShown(false);
+  if (was && X && X.sid === was.sid && X.p === was.p && mine()) togglePause();
+  if (inside && run.classList.contains('on')) (canRead() ? runNotesB : pp).focus({ preventScroll: true });
   return true;
 }
-/* closed in any way (×, Esc, Back, a tap beside them): go on, unless the workout changed meanwhile (stopped, or resumed,
-   paused again or taken over on another device) */
-runNotes.addEventListener('close', () => {
-  const was = READ;
-  READ = null;
-  if (was && mine() && X.sid === was.sid && X.p === was.p) togglePause();
-  if (run.classList.contains('on') && !canRead()) pp.focus({ preventScroll: true });
-});
-runNotes.addEventListener('click', (e) => {
-  if (outside(runNotes, e)) closeNotes();
-});
 /* the run screen's main button: Pause and Resume, or Continue on a step that waits for a tap (issue 290). The mini
    player's button only pauses */
 function mainBtn() {
@@ -656,6 +657,7 @@ function togglePause() {
 }
 function jump(d) {
   if (!X || !X.steps) return;
+  closeNotes(); // to another step: that's done reading
   claim();
   X.bq = null;
   const j = X.i + d;

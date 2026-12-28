@@ -210,7 +210,7 @@ test('notes opened on one device pause the workout on both; resuming on the othe
   await pc.locator('#runNotesB').click();
   await expect(notes).toContainText('Bring a mat');
   await expect(phone.locator('#pp')).toHaveAttribute('aria-label', 'Resume');
-  await notes.getByRole('button', { name: 'Close' }).click();
+  await notes.getByRole('button', { name: 'Close notes' }).click();
   await expect(phone.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
 
   await pc.locator('#runNotesB').click();

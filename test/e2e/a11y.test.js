@@ -557,23 +557,30 @@ test.describe("a routine's notes on the run screen", () => {
       await expect(page.locator('#lib')).not.toContainText('Warm up');
       await start(page, 'With notes');
       const btn = page.locator('#runNotesB'),
-        notes = page.getByRole('dialog', { name: 'Notes', exact: true }),
+        notes = page.getByRole('region', { name: 'Notes', exact: true }),
         main = page.locator('#pp');
       await expect(btn).toBeVisible();
       expect.soft(await overlaps(page), 'overlapping in Get ready').toEqual([]);
       await check(page, '#run');
 
       // in Get ready: opening pauses, closing goes on
+      const at = async () => Object.values(await main.boundingBox()).map(Math.round),
+        control = await at();
       await btn.click();
       await expect(notes).toBeVisible();
       await expect(page.locator('#runNotesT')).toBeFocused();
       await expect(main).toHaveAttribute('aria-label', 'Resume');
+      // on the screen itself, in the step's place: nothing over anything, the controls still there and where they were
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(page.locator('#phase')).toBeHidden();
+      expect.soft(await overlaps(page), 'overlapping with the notes open').toEqual([]);
+      expect(await at()).toEqual(control);
       await expect(notes.locator('strong')).toHaveText('first');
       await expect(notes.locator('li')).toHaveText(['A mat', 'Water']);
       await expect(notes).toContainText('<b>as typed</b>'); // never HTML
       expect.soft(await sideways(page, '#runNotes'), 'the notes stick out sideways').toEqual([]);
       expect.soft(await wcagProblems(page, '#runNotes'), 'WCAG A/AA problems in the notes').toEqual([]);
-      await notes.getByRole('button', { name: 'Close' }).click();
+      await notes.getByRole('button', { name: 'Close notes' }).click();
       await expect(notes).toBeHidden();
       await expect(main).toHaveAttribute('aria-label', 'Pause');
       await expect(btn).toBeFocused();
@@ -602,7 +609,7 @@ test.describe("a routine's notes on the run screen", () => {
       await page.getByRole('button', { name: 'Stop' }).click();
     });
 
-  test('phone Back and a tap beside them close the notes and stay on the run screen', async ({ page }) => {
+  test('phone Back, Resume and another step close the notes and stay on the run screen', async ({ page }) => {
     await store(page);
     await page.goto('./');
     // tested from the editor, so there's a step in the history to go back to
@@ -622,8 +629,13 @@ test.describe("a routine's notes on the run screen", () => {
     await expect(run).toHaveClass(/\bon\b/);
     await expect(page.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
     await page.locator('#runNotesB').click();
-    await page.mouse.click(200, 20); // the dimmed screen over the panel
+    await page.locator('#pp').click(); // Resume: once, so it runs
     await expect(notes).toBeHidden();
+    await expect(page.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
+    await page.locator('#runNotesB').click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(notes).toBeHidden();
+    await expect(page.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
     await expect(run).toHaveClass(/\bon\b/);
     // the next Back minimizes the workout, as before
     await page.goBack();

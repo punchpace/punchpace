@@ -725,7 +725,19 @@
       </div>
       <div id="tapHint"></div>
       <!-- the routine's notes (#331): shown in Get ready and while paused, its room kept in between (ui/runner.js notesUI) -->
-      <button id="runNotesB" aria-haspopup="dialog" hidden data-on="click:openNotes">Notes</button>
+      <button id="runNotesB" aria-expanded="false" aria-controls="runNotes" hidden data-on="click:openNotes">
+        Notes
+      </button>
+      <!-- the notes themselves, in place of the step (on a wide screen: of what's beside the timer) -->
+      <section id="runNotes" aria-labelledby="runNotesT" hidden>
+        <div class="rnhead">
+          <h2 id="runNotesT" class="sech" tabindex="-1">Notes</h2>
+          <button class="ghost" aria-label="Close notes" title="Close notes" data-on="click:closeNotes">
+            <i data-ic="x"></i>
+          </button>
+        </div>
+        <div id="runNotesL" class="notes"></div>
+      </section>
       <!-- the bar (Settings → Timer, the default): the workout so far, what's next and how long is left -->
       <div id="prog">
         <div class="bar"><i id="pBar"></i></div>
@@ -742,17 +754,6 @@
         <div class="volctl" data-vol="up"></div>
       </div>
     </div>
-
-    <!-- a routine's notes over the run screen (#331) -->
-    <dialog id="runNotes" class="sheet" aria-labelledby="runNotesT">
-      <div class="shhead">
-        <h2 id="runNotesT" class="shtitle" tabindex="-1">Notes</h2>
-        <button class="ghost shclose" aria-label="Close" title="Close" data-on="click:closeNotes">
-          <i data-ic="x"></i>
-        </button>
-      </div>
-      <div id="runNotesL" class="notes"></div>
-    </dialog>
 
     <script type="module" src="ui/main.js"></script>
   </body>

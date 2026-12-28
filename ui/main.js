@@ -396,6 +396,9 @@ initSoundUnlock();
 document.addEventListener('keydown', (e) => {
   // a dialog (e.g. Stop on a following device) handles its own keys
   if (!run.classList.contains('on') || document.querySelector('dialog[open]')) return;
+  // in a routine's notes (issue 331) Space and the arrows scroll and press as usual, and Esc closes only them
+  if (e.code === 'Escape' && closeNotes()) return;
+  if (runNotes.contains(e.target)) return;
   if (e.code === 'Space') {
     e.preventDefault();
     const s = X && X.steps && X.steps[X.i];
