@@ -500,6 +500,138 @@ test.describe('run screen, a step that waits for a tap', () => {
     });
 });
 
+// A routine's notes from the run screen (#331): the button shows in Get ready and while paused, never on a running step,
+// and nothing moves when it comes and goes. Opened in Get ready they pause the workout and closing them goes on; opened
+// while paused it stays paused. A routine without notes has no button, and Home shows no notes
+test.describe("a routine's notes on the run screen", () => {
+  const NOTES = 'Warm up **first**\n\n## Bring\n- A mat\n- Water\n\n<b>as typed</b> [Video](https://example.com/v)';
+  const store = (page) =>
+    page.addInitScript((notes) => {
+      if (localStorage.getItem('rf2_routines') !== null) return;
+      const r = { color: 'blue', days: [0, 1, 2, 3, 4, 5, 6], rounds: 1, prep: 60 };
+      const blocks = ['Plank', 'Side plank'].map((name, i) => ({ id: 'b' + i, type: 'timed', name, work: 60 }));
+      localStorage.setItem(
+        'rf2_routines',
+        JSON.stringify([
+          { ...r, id: 'nt', name: 'With notes', notes, blocks },
+          { ...r, id: 'no', name: 'Without', notes: ' \n', blocks },
+        ]),
+      );
+    }, NOTES);
+  const start = async (page, name) => {
+    await page
+      .getByRole('button', { name: 'Start ' + name })
+      .first()
+      .click();
+    await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+  };
+  // where the parts of the run screen are
+  const places = (page) =>
+    page.evaluate(() =>
+      ['kindL', 'big', 'phase', 'stage', 'prog', 'coming', 'pp'].map((id) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return `${id} ${Math.round(r.top)} ${Math.round(r.height)}`;
+      }),
+    );
+
+  for (const [timer, w, h, scheme, large] of [
+    ['bar', 412, 860, 'light'],
+    ['bar', 320, 640, 'dark', true],
+    ['bar', 915, 412, 'dark'],
+    ['bar', 1280, 800, 'dark'],
+    ['circle', 412, 860, 'dark'],
+    ['circle', 412, 640, 'light', true],
+    ['circle', 915, 412, 'light'],
+    ['circle', 1280, 800, 'light'],
+  ])
+    test(`${timer}, ${w}×${h}, ${scheme}${large ? ', text at 200%' : ''}`, async ({ page, context }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: w, height: h });
+      await useTimer(page, timer);
+      await store(page);
+      if (large) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      }
+      await page.goto('./');
+      await expect(page.locator('#lib')).not.toContainText('Warm up');
+      await start(page, 'With notes');
+      const btn = page.locator('#runNotesB'),
+        notes = page.getByRole('dialog', { name: 'Notes', exact: true }),
+        main = page.locator('#pp');
+      await expect(btn).toBeVisible();
+      expect.soft(await overlaps(page), 'overlapping in Get ready').toEqual([]);
+      await check(page, '#run');
+
+      // in Get ready: opening pauses, closing goes on
+      await btn.click();
+      await expect(notes).toBeVisible();
+      await expect(page.locator('#runNotesT')).toBeFocused();
+      await expect(main).toHaveAttribute('aria-label', 'Resume');
+      await expect(notes.locator('strong')).toHaveText('first');
+      await expect(notes.locator('li')).toHaveText(['A mat', 'Water']);
+      await expect(notes).toContainText('<b>as typed</b>'); // never HTML
+      expect.soft(await sideways(page, '#runNotes'), 'the notes stick out sideways').toEqual([]);
+      expect.soft(await wcagProblems(page, '#runNotes'), 'WCAG A/AA problems in the notes').toEqual([]);
+      await notes.getByRole('button', { name: 'Close' }).click();
+      await expect(notes).toBeHidden();
+      await expect(main).toHaveAttribute('aria-label', 'Pause');
+      await expect(btn).toBeFocused();
+
+      // on a running step no button, and nothing moves when pausing shows it
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+      await expect(btn).toBeHidden();
+      const running = await places(page);
+      await main.click();
+      await expect(btn).toBeVisible();
+      expect(await places(page)).toEqual(running);
+      expect.soft(await overlaps(page), 'overlapping while paused').toEqual([]);
+
+      // while paused: Esc closes the notes, not the workout, and it stays paused
+      await btn.click();
+      await expect(notes).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(notes).toBeHidden();
+      await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+      await expect(main).toHaveAttribute('aria-label', 'Resume');
+      await page.getByRole('button', { name: 'Stop' }).click();
+
+      await start(page, 'Without');
+      await expect(btn).toHaveJSProperty('hidden', true);
+      await expect(btn).toBeHidden();
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
+
+  test('phone Back and a tap beside them close the notes and stay on the run screen', async ({ page }) => {
+    await store(page);
+    await page.goto('./');
+    // tested from the editor, so there's a step in the history to go back to
+    await page.getByRole('button', { name: 'All routines' }).click();
+    await page
+      .locator('#routines')
+      .getByRole('button', { name: /^With notes/ })
+      .click();
+    await page.locator('#edit').getByRole('button', { name: 'Test' }).click();
+    const run = page.locator('#run'),
+      notes = page.locator('#runNotes');
+    await page.locator('#runNotesB').click();
+    await expect(notes).toBeVisible();
+    await page.goBack();
+    await expect(notes).toBeHidden();
+    await expect(page).toHaveURL(/#\/edit\/nt$/);
+    await expect(run).toHaveClass(/\bon\b/);
+    await expect(page.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
+    await page.locator('#runNotesB').click();
+    await page.mouse.click(200, 20); // the dimmed screen over the panel
+    await expect(notes).toBeHidden();
+    await expect(run).toHaveClass(/\bon\b/);
+    // the next Back minimizes the workout, as before
+    await page.goBack();
+    await expect(run).not.toHaveClass(/\bon\b/);
+    expect(await page.evaluate(async () => (await import('./ui/runner.js')).MINI)).toBe(true);
+  });
+});
+
 // A toast on the run screen (a device without voices says so as the workout starts) floats above Stop, Pause and Next
 // instead of over them (#229), upright on a phone and with the controls beside the step on a computer
 test.describe('a toast on the run screen', () => {

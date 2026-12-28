@@ -125,6 +125,10 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   Such a step has nothing to pause, so the main button says **Continue** (▶) and moves on; the hint names it ("Tap Continue when ready").
   It doesn't get a button of its own: Start is for starting a routine, and a second play button next to Pause would be two ways to do one thing.
   Wherever the step comes up next it shows its estimate (`~1:00`), or says _Tap_.
+- **Something to read never covers a running step** (#331).
+  What you open over the run screen (a routine's notes) opens only in Get ready or while paused, and in Get ready it pauses the workout until you close it.
+  Its button is a Quiet one under the step, a word as an action of its own; its room is kept while a step runs, so nothing moves when it comes and goes, and a routine without notes has none.
+  Notes open in full, in the same sheet as the editor's steps: you opened them to read them.
 - **Icons in a row, text on their own.**
   An action inside a list row (Home, the Routines page) is an icon, never a word: × (not now, stop), play, play again, + (put on today), ✓ (on today).
   Each row has the same two places for them at its end: a quiet one, then the row's main action.

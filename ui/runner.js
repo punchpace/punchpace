@@ -5,9 +5,11 @@ import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
 import { isCopy, playsHere, restoreAs, runWhere } from '../core/windows.js';
 import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft, waitEst } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
+import { noteParts } from '../core/notes.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
-import { COLORS, NEWER, esc, rc, svgi, toast } from './html.js';
+import { COLORS, NEWER, esc, outside, rc, svgi, toast } from './html.js';
+import { showNotes } from './notes.js';
 import {
   BG,
   BGT,
@@ -223,6 +225,7 @@ function stepOf(v) {
 const shown = (el) => (el && el.offsetParent ? el.getBoundingClientRect() : null);
 function minRun(back) {
   if (!X || !X.steps || MINI) return;
+  closeNotes();
   MINI = true;
   if (!back) {
     const v = (document.querySelector('.view.on') || {}).id;
@@ -315,6 +318,8 @@ function openRun() {
   miniUI();
   rName.innerHTML =
     '<span>' + esc(X.r.name) + '</span>' + (X.r.test ? '<span class="muted" title="Not logged">· Test</span>' : '');
+  closeNotes(); // another workout took over while they were open
+  runNotesB.hidden = !noteParts(X.r.notes || '').length;
   run.classList.remove('fin');
   run.classList.add('on');
   wake();
@@ -500,6 +505,7 @@ function closeRun() {
   if (X && X.wl) X.wl.release().catch(() => {});
   X = null;
   MINI = false;
+  closeNotes();
   miniUI();
   bgOff();
   hush();
@@ -580,7 +586,51 @@ function ppIcon() {
     b.innerHTML = svgi(p ? 'play' : 'pause', 20);
     b.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
+  notesUI();
 }
+/* the routine's notes (issue 331), to read before you start or while paused, never over a running step: the button
+   shows in Get ready and while paused, and keeps its room in between so nothing moves. Opening them in Get ready
+   pauses the workout, as any pause on every device; closing them then goes on */
+let READ = null; // the pause that opening the notes made: the workout and its time
+const canRead = () => {
+  const s = X && X.steps && X.steps[X.i];
+  return !!s && !runNotesB.hidden && (X.p != null || (s.kind === 'prep' && s.type === 'time'));
+};
+function notesUI() {
+  const on = canRead();
+  if (!on && document.activeElement === runNotesB) pp.focus({ preventScroll: true }); // it's going away
+  runNotesB.classList.toggle('off', !on);
+  if (!X || X.p == null) closeNotes(); // resumed on another device, also in Get ready
+}
+function openNotes() {
+  if (!canRead()) return;
+  READ = null;
+  if (X.p == null) {
+    togglePause();
+    READ = { sid: X.sid, p: X.p };
+  }
+  showNotes(runNotesL, X.r.notes);
+  runNotes.showModal();
+  runNotes.scrollTop = 0;
+  runNotesT.focus();
+}
+// true when they were open
+function closeNotes() {
+  if (!runNotes.open) return false;
+  runNotes.close();
+  return true;
+}
+/* closed in any way (×, Esc, Back, a tap beside them): go on, unless the workout changed meanwhile (stopped, or resumed,
+   paused again or taken over on another device) */
+runNotes.addEventListener('close', () => {
+  const was = READ;
+  READ = null;
+  if (was && mine() && X.sid === was.sid && X.p === was.p) togglePause();
+  if (run.classList.contains('on') && !canRead()) pp.focus({ preventScroll: true });
+});
+runNotes.addEventListener('click', (e) => {
+  if (outside(runNotes, e)) closeNotes();
+});
 /* the run screen's main button: Pause and Resume, or Continue on a step that waits for a tap (issue 290). The mini
    player's button only pauses */
 function mainBtn() {
@@ -766,6 +816,7 @@ function finish(end, late = 0, remote) {
   };
   if (r.streak === false) entry.streak = false; // Log only: in history, not in the streak
   X = { done: true };
+  closeNotes();
   run.style.background = 'var(--bg)';
   unstore(x);
   const ask = !r.nolog && late > 15 * 60e3 && !H.some((h) => h.id === entry.id) && !HDEL[entry.id]; // ended long before the app was opened again: ask instead of logging
@@ -1222,6 +1273,8 @@ export {
   leaveRun,
   ppIcon,
   mainBtn,
+  openNotes,
+  closeNotes,
   togglePause,
   jump,
   setStep,

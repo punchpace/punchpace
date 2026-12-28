@@ -20,7 +20,7 @@ import { addBlock, cur, ds, dur, durIn, durOut, playCombo, renderBlocks, rm, set
 import { drawing, playing, pvNudge, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
 import { sortable } from './drag.js';
-import { COLORS, esc, svgi } from './html.js';
+import { COLORS, esc, outside, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
 import { showNotes } from './notes.js';
 import { partsOn } from './views.js';
@@ -875,8 +875,7 @@ const shown = (el) => (el && el.getClientRects().length ? el : e2Tl);
    backdrop: the panel beside the preview has none */
 edSheet.addEventListener('click', (e) => {
   if (e.target !== edSheet || !edSheet.matches(':modal')) return;
-  const r = edSheet.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSheet();
+  if (outside(edSheet, e)) closeSheet();
 });
 // Esc closes the panel too (a modal sheet does that by itself)
 edSheet.addEventListener('keydown', (e) => {

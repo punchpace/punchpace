@@ -194,6 +194,35 @@ test('a following device takes over the sound with Play here, or by pausing', as
   await expect(live(phone)).toContainText('Sound on Windows PC');
 });
 
+/* reading the notes in Get ready (issue 331) pauses the workout on both devices, and closing them goes on. Resumed on
+   the other device, they close by themselves: they never cover a running step */
+test('notes opened on one device pause the workout on both; resuming on the other closes them', async ({
+  browser,
+  baseURL,
+}) => {
+  const list = TWO.map((r) => ({ ...r, prep: 60, notes: 'Bring a mat' }));
+  const pc = await device(browser, baseURL, 'Desktop Chrome', list);
+  const phone = await device(browser, baseURL, 'Pixel 7', list);
+  await pc.locator('#list button.go').first().click();
+  await phone.getByRole('button', { name: 'Open' }).click();
+  const notes = pc.locator('#runNotes');
+
+  await pc.locator('#runNotesB').click();
+  await expect(notes).toContainText('Bring a mat');
+  await expect(phone.locator('#pp')).toHaveAttribute('aria-label', 'Resume');
+  await notes.getByRole('button', { name: 'Close' }).click();
+  await expect(phone.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
+
+  await pc.locator('#runNotesB').click();
+  await expect(phone.locator('#pp')).toHaveAttribute('aria-label', 'Resume');
+  await phone.locator('#pp').click();
+  await expect(notes).toBeHidden();
+  await expect(pc.locator('#pp')).toHaveAttribute('aria-label', 'Pause');
+  // it goes on, played by the phone: closing the notes changed nothing
+  await expect(live(pc)).toContainText('Sound on Android phone');
+  expect(shared.p).toBeFalsy();
+});
+
 test('a workout ends on a device that has it minimized, and is logged once', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
   const phone = await device(browser, baseURL, 'Pixel 7');
