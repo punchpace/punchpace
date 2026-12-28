@@ -1831,6 +1831,8 @@ test.describe('Settings, signed in', () => {
   async function troubles(page) {
     await page.locator('#syncCard').getByRole('button', { name: '+ Add GitHub' }).click();
     await expect(page.locator('#syncCard .amsg')).toBeVisible();
+    // after the first sync, planned on connecting: finishing later, it would clear the failure and hide Retry again
+    await page.waitForFunction(() => window.ppSynced);
     await page.evaluate(() => window.ppFail({ code: 'PERMISSION_DENIED' }));
     await expect(page.locator('#syncRetry')).toBeVisible();
   }

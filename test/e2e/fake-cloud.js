@@ -15,6 +15,7 @@ export async function start(h) {
     h.user({ uid: 'test', email, name: '', providers: ['google.com'], methods: [{ id: 'google.com', label: email }] });
     h.conn(true);
     h.items({}, true);
+    setTimeout(() => (window.ppSynced = true), 300); // after the sync the app plans on connecting (ui/sync.js onConn)
     h.run(await window.ppGetRun());
   });
   return true;
