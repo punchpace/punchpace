@@ -22,6 +22,7 @@ Wider screens (#193) use em widths, so larger text keeps the phone layout.
 - The run screen's timer is a bar (the default, the Focus design: the kind of step over a big number, then a bar with the workout so far, what's next and how long is left: `#kindL`, `#prog`) or the countdown circle.
   It's chosen in Settings → Timer, a device setting (`S.timer`, not synced), shown as `data-timer` on `#run`.
 - A routine's notes open from the run screen (`#runNotesB`, `#runNotes`; #331): `notesUI` in `ui/runner.js` shows the button only in Get ready and while paused, and keeps its room otherwise (`.off`), so every layout's grid has a `notes` row.
+  They open in the step's place, not over it (`#run.reading`, whose grid follows the other layouts in `styles.css`): upright in place of the timer and the step, on its side beside the timer.
 - The installed app isn't locked to portrait (`orientation: any` in `manifest.webmanifest`).
 
 Before changing `ui/runner.js` or the run parts of `ui/sync.js`, read `docs/multi-device.md` (the model of a running workout across devices and windows) and update it with them.

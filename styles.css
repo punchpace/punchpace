@@ -2379,6 +2379,74 @@ label + input[type='range'] {
     display: none;
   }
 }
+/* A routine's notes (issue 331), plain on the run screen in the step's place: upright in place of the timer and the step,
+   on its side in place of what's beside the timer. The controls and the timer stay where they are; longer notes scroll
+   under their heading. After every layout above, as it takes over their rows */
+#runNotes {
+  grid-area: notes;
+  align-self: start;
+  justify-self: stretch;
+  max-width: 60ch;
+  margin-inline-end: calc(-1 * var(--button-padding-inline)); /* room for the tap area of ×, past the content edge */
+  padding-inline-end: var(--button-padding-inline);
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  user-select: text;
+}
+#runNotes[hidden] {
+  display: none;
+}
+.rnhead {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+}
+.rnhead .sech {
+  margin: 0;
+  font-style: normal;
+}
+.rnhead button {
+  margin-inline-end: calc(-1 * var(--button-padding-inline)); /* the × on the content edge, its tap area past it */
+}
+#run.reading.on:not(.fin) :is(#phase, #call, #pips, #next, #coming, #tapHint, #runNotesB) {
+  display: none;
+}
+@media (orientation: portrait), (max-width: 47.99em) and (min-height: 32.01em) {
+  #run.reading.on:not(.fin) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'top' 'notes' 'prog' 'ctrl';
+    justify-items: stretch;
+  }
+  #run.reading.on:not(.fin) #stage {
+    display: none;
+  }
+  #run.reading.on:not(.fin) .top {
+    grid-area: top;
+    justify-self: center;
+  }
+  #run.reading.on:not(.fin) .ctrl {
+    grid-area: ctrl;
+    justify-self: center;
+  }
+}
+@media (orientation: landscape) and (max-height: 32em), (orientation: landscape) and (min-width: 48em) {
+  #run.reading.on:not(.fin) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top top' 'stage notes' 'stage ctrl';
+  }
+  #run.reading.on:not(.fin) #prog {
+    display: none;
+  }
+  #runNotes {
+    align-self: center; /* beside the number, which is in the middle too */
+  }
+}
 .flash {
   animation: fl 0.25s;
 }
