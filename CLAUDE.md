@@ -23,6 +23,7 @@ npm test                                     # tests only (npm run test:watch wh
 npx vitest run test/steps.test.js            # one test file
 npm run test:rules                           # database rules tests in the Firebase emulator (needs Java 11+; CI runs them too)
 npm run test:rules:direct                    # the same, starting the emulator itself: use this in a cloud session (#278)
+npm run test:sync                            # end-to-end sync test on two devices against the Auth and database emulators (needs Java 11+; works in a cloud session; not in CI)
 npm run stats                                # usage counts per day from the live database (needs a Firebase login with access to the project)
 npm run test:e2e                             # browser test: builds _site, makes and runs a routine at phone size, reloads offline (once: npx playwright install chromium)
 npm run screenshots                          # rebuild the README screenshots in docs/screenshots/ (phone, tablet, computer)
@@ -59,7 +60,8 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - `docs/multi-device.md`: how a running workout behaves across devices and windows.
   Read it before changing `ui/runner.js` or the run parts of `ui/sync.js`, and update it with them.
 - `test/`: Vitest tests for `core/`, one file per module; `test/rules/` for the database rules; `test/e2e/` for the Playwright browser tests (`a11y.test.js` checks every screen against the design and accessibility rules).
-  `npm test` skips the last two.
+  `test/sync/` is the end-to-end sync test (#57).
+  `npm test` skips the last three.
 - `sw.js`: offline cache. `build.sh`: build script. `.github/workflows/deploy.yml`: checks every PR, deploys `main`.
 - `eslint.config.js`: lint rules per folder; it reads the element ids from `index.html` because `ui/` uses them as globals.
 
@@ -115,6 +117,7 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - Changing `core/`: add or update its tests in `test/`, and give new exported functions JSDoc types.
 - Before finishing: `npm run check`, build, run it, check the change in the browser (including offline if `sw.js` changed).
   Changed `ui/`, `index.html`, `sw.js` or the security policy: also `npm run test:e2e`, and update it when the flow it follows changes.
+  Changed `cloud.js`, `ui/sync.js`, `ui/storage.js`, `core/merge.js` or `database.rules.json`: also `npm run test:sync`, before and after; CI doesn't run it.
 - Commit subjects describe what changes for the user, in plain words, e.g. "Up next label back on the home screen, quieter outline for the other routines".
   Reference the issue (`#27`) in the PR.
 - Releases: the version lives only in `package.json`; steps in `CONTRIBUTING.md` (_Releases_).

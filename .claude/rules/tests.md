@@ -1,6 +1,7 @@
 ---
 paths:
   - 'test/e2e/**'
+  - 'test/sync/**'
   - 'playwright*.js'
   - 'docs/screenshots/**'
 ---
@@ -43,6 +44,8 @@ It makes a routine, puts it on today and moves it on the Routines page (Alt+arro
 On a step that waits for a tap it checks the main button says Continue (whole, beside the bar) and moves on, the hint, and the `~1:00` of a tap step's estimate as the number and in what comes next, light and dark (#290).
 The style guide (`design.html`) gets its own checks: taps and axe on a phone and a computer, light and dark, every swatch painted, the mode switch, nothing sideways at 200% text, and its gaps (24px between sections, 20px between groups, 8px under a heading).
 At tablet and computer sizes it checks the run screen on its side (no overlaps, Coming up), Home's second column from 72em (and none at 1024px), and the side bar: each view opens from it and is marked current, it makes way for the editor (Back keeps the routine), a phone has none, and a phone on its side gets the rail.
+
+`test/sync/` (`npm run test:sync`, its own `playwright.sync.config.js`) tests sync against the Firebase emulators and is described in `.claude/rules/cloud.md`.
 
 `editor.test.js` is described in `.claude/rules/editor.md`.
 

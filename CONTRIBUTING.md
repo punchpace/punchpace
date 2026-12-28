@@ -99,6 +99,9 @@ Run it before every commit; CI runs it too and a red check blocks the merge.
 - `npm run test:rules` tests the database security rules in the Firebase emulator (needs Java 11 or newer).
   Run it when you change `database.rules.json`; CI runs it on every pull request, and after a merge to `main` publishes the rules just before the app.
   Where it can't reach the emulator (behind a proxy, as in a cloud coding session), `npm run test:rules:direct` starts the emulator itself.
+- `npm run test:sync` tests sync end to end: the built app on two devices with the real Firebase SDK, against the Auth and database emulators (needs Java 11 or newer, the browser from `test:e2e` and an internet connection for the SDK).
+  It checks that an old account moves over, that devices send and download only what changed, deletes, and edits made offline.
+  Run it when you change `cloud.js`, `ui/sync.js`, `ui/storage.js`, `core/merge.js` or `database.rules.json`: it takes about a minute, and CI doesn't run it.
 - `npm run stats` shows the usage counts per day (project members only: `npx firebase-tools login` once).
 - `npm run tokens` writes `tokens.css` and the style guide (`design.html`) after you change `design/tokens.json`.
 - `npm run screenshots` rebuilds the README screenshots in `docs/screenshots/` (a phone, a tablet and a computer, in light and dark) with the demo routines in `docs/screenshots/demo.json`.
@@ -123,7 +126,7 @@ Add or update its tests in `test/` (one file per module), and give new exported 
   Read it before changing the run screen or sync of a running workout, and keep it up to date.
 - [`docs/guides/`](docs/guides/README.md): the user guides, one per kind of step, with example routines in `examples/` (`test/guides.test.js` checks they're valid and linked). A change to a step's fields or labels updates its guide.
 - `docs/screenshots/`: the README screenshots, and `take.js`, which makes them.
-- `test/`: Vitest tests for `core/`, `test/rules/` for the database rules and `test/e2e/` for the browser test.
+- `test/`: Vitest tests for `core/`, `test/rules/` for the database rules, `test/e2e/` for the browser test and `test/sync/` for the end-to-end sync test.
 - `sw.js`: the offline cache. `build.sh`: builds the site.
 
 ## Rules that are easy to miss
