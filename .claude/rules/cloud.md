@@ -8,6 +8,7 @@ paths:
   - 'ui/sync.js'
   - 'ui/storage.js'
   - 'test/rules/**'
+  - 'test/sync/**'
 ---
 
 # Sign-in, sync and the Firebase project
@@ -37,8 +38,12 @@ The config in it is public; access is limited by `database.rules.json`.
 - The database rules check the shape and size of every write (only known keys, types, size limits).
   A new synced field or path, including in `users/<uid>/run`, needs a rule and a test in `test/rules/`, or its writes are refused.
   `test/e2e/fake-cloud.js` doesn't check the rules, so a new or changed run field needs a rules test too.
+- Before and after a change to sync, run `npm run test:sync` (`test/sync/`, #57): the built app on two devices with the real SDK and rules, against the emulators.
+  firebase-tools starts the Auth emulator and `scripts/emulator.js` the database one, so the same command works in a cloud session.
+  It serves `cloud.js` with `EMULATOR` filled in and signs in with an emulator token, without the pop-up; keep the `const EMULATOR = null;` line as it is.
+  Reopening within 10 minutes of a write downloads that item again (`MARGIN`), so its download test first makes the account's items an hour older.
 - Changing the rules: update `test/rules/` and run `npm run test:rules` (the emulator, project `demo-punchpace`, `firebase.json`, `vitest.rules.config.js`).
-  In a cloud session use `npm run test:rules:direct` (`scripts/rules-direct.js`): it starts the emulator jar itself, because firebase-tools can't reach its emulator through the sandbox's proxy (#278).
+  In a cloud session use `npm run test:rules:direct` (`scripts/rules-direct.js`): it starts the emulator jar itself (`scripts/emulator.js`), because firebase-tools can't reach its emulator through the sandbox's proxy (#278).
   CI publishes the rules just before the app on Firebase Hosting, so both can change in one PR.
   A rule that refuses something the app used to write also refuses devices still on the older version until they update (#55).
   Don't publish rules in the console: the next merge overwrites them.

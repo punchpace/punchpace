@@ -45,5 +45,5 @@ paths:
 ## Dependencies and repo settings
 
 - `.github/dependabot.yml`: weekly update PRs for the dev tools and actions.
-  The Firebase SDK version in `cloud.js` and the firebase-tools version in `test:rules` and `deploy:rules` are updated by hand (`scripts/rules-direct.js` reads it from `test:rules`).
+  The Firebase SDK version in `cloud.js` and the firebase-tools version in `test:rules`, `test:sync` and `deploy:rules` are updated by hand (`scripts/emulator.js` reads it from `test:rules`).
 - Secret scanning, Dependabot alerts and CodeQL code scanning are on in the repo settings.

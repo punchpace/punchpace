@@ -32,9 +32,9 @@ export default [
     files: ['test/**/*.js', 'design/**/*.js', 'scripts/**/*.js', 'docs/**/*.js', '*.config.js', '.claude/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
-  // the browser test, the screenshot script and the agent driver also run code inside the page (page.evaluate)
+  // the browser tests, the screenshot script and the agent driver also run code inside the page (page.evaluate)
   {
-    files: ['test/e2e/**/*.js', 'docs/screenshots/**/*.js', '.claude/**/*.mjs'],
+    files: ['test/e2e/**/*.js', 'test/sync/**/*.js', 'docs/screenshots/**/*.js', '.claude/**/*.mjs'],
     languageOptions: { globals: { ...globals.browser } },
   },
 ];
