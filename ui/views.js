@@ -39,7 +39,7 @@ import { openHist, updHistBtn } from './history.js';
 import { layerOff, layerPop } from './outline.js';
 import { homeSide, openWeek, renderWeek } from './week.js';
 import { NEWER, esc, nsTag, rc, svgi, toast } from './html.js';
-import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
+import { MINI, X, closeNotes, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
 import { sortable } from './drag.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
@@ -186,6 +186,11 @@ function initHistoryNav() {
         setRoute(v);
       }
       return;
+    }
+    // Back closes the notes and stays on the run screen (issue 331): the step it took off the history goes back on
+    if (closeNotes()) {
+      ROUTING = true;
+      return history.forward();
     }
     if (run.classList.contains('on')) {
       if (X && X.steps) minRun(true);

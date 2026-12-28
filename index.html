@@ -395,7 +395,7 @@
               <!-- a topic of its own under the settings lines; hidden without notes -->
               <div id="e2NotesG" class="e2noteg" hidden>
                 <h4 class="ssub">Notes</h4>
-                <div id="e2Notes" class="muted e2notes"></div>
+                <div id="e2Notes" class="muted notes e2notes"></div>
                 <!-- shown only when the notes are cut to three lines (ui/outline.js, notesFit) -->
                 <button
                   class="ghost e2all"
@@ -724,6 +724,8 @@
         <ol id="comingL"></ol>
       </div>
       <div id="tapHint"></div>
+      <!-- the routine's notes (#331): shown in Get ready and while paused, its room kept in between (ui/runner.js notesUI) -->
+      <button id="runNotesB" aria-haspopup="dialog" hidden data-on="click:openNotes">Notes</button>
       <!-- the bar (Settings → Timer, the default): the workout so far, what's next and how long is left -->
       <div id="prog">
         <div class="bar"><i id="pBar"></i></div>
@@ -740,6 +742,17 @@
         <div class="volctl" data-vol="up"></div>
       </div>
     </div>
+
+    <!-- a routine's notes over the run screen (#331) -->
+    <dialog id="runNotes" class="sheet" aria-labelledby="runNotesT">
+      <div class="shhead">
+        <h2 id="runNotesT" class="shtitle" tabindex="-1">Notes</h2>
+        <button class="ghost shclose" aria-label="Close" title="Close" data-on="click:closeNotes">
+          <i data-ic="x"></i>
+        </button>
+      </div>
+      <div id="runNotesL" class="notes"></div>
+    </dialog>
 
     <script type="module" src="ui/main.js"></script>
   </body>

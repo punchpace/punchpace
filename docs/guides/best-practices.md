@@ -8,6 +8,7 @@ What makes a routine easy to follow with your eyes off the screen.
 - Start with the body part, then the movement, so you know what to move first.
 - One instruction per cue; save the details for the routine's notes.
 - Notes can have `**bold**`, `*italics*`, lists (lines starting with `-` or `1.`), `## headings` and `[links](https://punchpace.app)`, so longer instructions stay easy to read.
+- Read them right before you start: **Notes** on the run screen shows them in Get ready, which waits until you close them, and whenever you pause.
 
 ## Pick the right pace
 

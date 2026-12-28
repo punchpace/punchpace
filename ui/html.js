@@ -98,6 +98,11 @@ const rc = (name, fallback) => (COLORS[name] ? `rc-${name}` : fallback ? `rc-${f
 // a move tone's tag colour as --t (styles.css, .tone-*): known moves by id, then the free ones in order
 // (design/tokens.json theme.color.tone)
 const toneClass = (i) => `tone-${i < MOVES.length ? MOVES[i] : 'free-' + (i - MOVES.length + 1)}`;
+// a click on a dialog's dimmed backdrop: to the click that is the dialog itself, and so is its own padding
+function outside(d, e) {
+  const r = d.getBoundingClientRect();
+  return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+}
 /* a routine from a newer version of the app (core/routine.js isNewer, issue 155) can't be changed or started here */
 const NEWER =
   'This routine comes from a newer version of PunchPace. Update the app to change or start it: close it and open it again.';
@@ -166,4 +171,4 @@ function watchChoices() {
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   scan();
 }
-export { svgi, COLORS, rc, tint, toneClass, toast, esc, plural, infoToggle, info, nsTag, NEWER, watchChoices };
+export { svgi, COLORS, rc, tint, toneClass, toast, outside, esc, plural, infoToggle, info, nsTag, NEWER, watchChoices };

@@ -1969,6 +1969,14 @@ label + input[type='range'] {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
+/* Notes (issue 331): under the step, only in Get ready and while paused. Its room stays while a step runs, so nothing
+   moves; a routine without notes has none */
+#runNotesB[hidden] {
+  display: none;
+}
+#runNotesB.off {
+  visibility: hidden;
+}
 /* a phone on its side (Focus), and a tablet or computer on its side (issue 193): the circle and number on the left, the
    step, what's next and the controls on the right,
    so the number stays big on a short screen. Not on the done screen, which stays one column. */
@@ -1985,7 +1993,7 @@ label + input[type='range'] {
       'stage pips'
       'stage next'
       'stage tap'
-      'stage .'
+      'stage notes'
       'stage ctrl';
     column-gap: var(--space-6);
     row-gap: var(--space-2);
@@ -2026,6 +2034,11 @@ label + input[type='range'] {
   #run.on:not(.fin) #tapHint {
     grid-area: tap;
   }
+  #run.on:not(.fin) #runNotesB {
+    grid-area: notes;
+    place-self: start;
+    margin-top: var(--space-3);
+  }
   #run.on:not(.fin) .ctrl {
     grid-area: ctrl;
     justify-self: stretch;
@@ -2047,7 +2060,7 @@ label + input[type='range'] {
       'stage pips'
       'stage tap'
       'stage coming'
-      'stage .'
+      'stage notes'
       'stage ctrl';
   }
   #run.on:not(.fin) #next {
@@ -2110,8 +2123,8 @@ label + input[type='range'] {
   grid-template-columns: minmax(0, 1fr);
   /* the number's row takes the free space (most of it, so the step sits a little under the middle as in the design), and
      the number is as big as fits that row: a short screen or large text makes it smaller rather than scroll */
-  grid-template-rows: auto minmax(0, 2fr) auto auto auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'top' 'stage' 'phase' 'call' 'pips' 'tap' '.' 'prog' 'ctrl';
+  grid-template-rows: auto minmax(0, 2fr) auto auto auto auto 1fr auto auto; /* 1fr: at least as high as Notes */
+  grid-template-areas: 'top' 'stage' 'phase' 'call' 'pips' 'tap' 'notes' 'prog' 'ctrl';
   row-gap: 0; /* each part spaces itself from the one above, and only when it shows: an empty row takes no room */
   justify-items: stretch;
   align-items: stretch; /* not centred as in the circle's column: the number's row is sized by the grid, not its content */
@@ -2223,6 +2236,11 @@ label + input[type='range'] {
 #run[data-timer='bar'].on:not(.fin) #tapHint {
   grid-area: tap;
 }
+#run[data-timer='bar'].on:not(.fin) #runNotesB {
+  grid-area: notes;
+  place-self: start;
+  margin-top: var(--space-3);
+}
 #run[data-timer='bar'].on:not(.fin) #prog {
   grid-area: prog;
   margin-top: var(--space-3);
@@ -2305,7 +2323,7 @@ label + input[type='range'] {
 @media (orientation: landscape) and (max-height: 32em), (orientation: landscape) and (min-width: 48em) {
   #run[data-timer='bar'].on:not(.fin) {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       'top top'
       'stage .'
@@ -2314,6 +2332,7 @@ label + input[type='range'] {
       'stage pips'
       'stage tap'
       'stage prog'
+      'stage notes'
       'stage .'
       'stage ctrl';
     column-gap: var(--space-16);
@@ -2331,7 +2350,7 @@ label + input[type='range'] {
 /* a tablet or computer on its side: the next four steps under the bar, as Coming up */
 @media (orientation: landscape) and (min-width: 48em) and (min-height: 32.01em) {
   #run[data-timer='bar'].on:not(.fin) {
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       'top top'
       'stage .'
@@ -2341,6 +2360,7 @@ label + input[type='range'] {
       'stage tap'
       'stage prog'
       'stage coming'
+      'stage notes'
       'stage .'
       'stage ctrl';
   }
@@ -3733,9 +3753,11 @@ pre.report {
 .e2noteg .ssub {
   margin: 0;
 }
-.e2notes {
+.notes {
   white-space: pre-line; /* the notes' own lines */
   overflow-wrap: anywhere; /* a long address breaks instead of running off the card */
+}
+.e2notes {
   /* at most three lines, ending in "…", so long notes never fill the panel and push the steps out of view; Edit shows
      them in full, and a screen reader still reads them all */
   display: -webkit-box;
@@ -3753,27 +3775,27 @@ pre.report {
 }
 /* styled notes (#136): the parts of the notes 8px apart, a heading 12px under what's before it so it goes with what it
    heads, list items 4px apart. A heading is bold at the notes' own size: it never competes with the card's */
-.e2notes > * {
+.notes > * {
   margin: var(--space-2) 0 0;
 }
-.e2notes > h5 {
+.notes > h5 {
   margin-top: var(--space-3);
   font-size: inherit;
 }
-.e2notes > :first-child {
+.notes > :first-child {
   margin-top: 0;
 }
-.e2notes :is(h5, strong) {
+.notes :is(h5, strong) {
   font-weight: 700;
   color: var(--text);
 }
-.e2notes :is(ul, ol) {
+.notes :is(ul, ol) {
   padding-inline-start: 2em; /* room for the number, which grows with the text: the cut would clip it */
 }
-.e2notes li + li {
+.notes li + li {
   margin-top: var(--space-1);
 }
-.e2notes a {
+.notes a {
   color: var(--accent-text);
 }
 /* Show all / Show less under the notes: its text on the content edge, its tap area reaching past it */
