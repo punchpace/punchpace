@@ -118,4 +118,16 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export { switchRow, resetAll, setOpt, setMode, setStats, setTimer, timerOf, openSettings, fillReport, copyReport };
+export {
+  markChoice,
+  switchRow,
+  resetAll,
+  setOpt,
+  setMode,
+  setStats,
+  setTimer,
+  timerOf,
+  openSettings,
+  fillReport,
+  copyReport,
+};

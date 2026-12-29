@@ -592,7 +592,7 @@ function resetDevice() {
   if (signedIn()) return;
   ask({
     title: 'Reset this device?',
-    text: '<p>Removes all routines, history and settings from this device and starts over with no routines. Export JSON first if you want a backup.</p>',
+    text: '<p>Removes all routines, history and settings from this device and starts over with no routines. To keep them, use Export in Settings first.</p>',
     buttons: [
       { label: 'Reset this device', cls: 'danger', run: wipeDevice },
       { label: 'Cancel', cls: 'ghost' },

@@ -67,9 +67,20 @@ Shadow boxing, Desk break and Morning stretch are also templates in the app: **N
 To add any example to the app:
 
 1. Open the example's file on GitHub and choose **Download raw file**.
-2. In PunchPace: **Settings → Data → Backup → Import JSON**, then pick the file.
+2. In PunchPace: **Settings → Data → Import**, then pick the file.
+3. You see what's in it. Choose **Import** to add the routine; your own routines stay as they are.
 
-The routine is added as a copy; your own routines stay as they are.
+## Export and import
+
+Under **Settings → Data**:
+
+- **Export** saves a file with your routines, history and settings, or only the ones you pick.
+  With only History picked you can choose CSV, which opens in a spreadsheet.
+- **Import** shows what's in a file first and adds only what you pick.
+  A routine you already have is skipped unless you choose _Replace_ (yours becomes the one in the file) or _Add a copy_.
+  Your settings change only if you switch that on.
+
+To share one routine, open it and choose **Export** at the end of its routine settings.
 
 ## More
 

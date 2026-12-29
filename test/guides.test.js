@@ -26,7 +26,7 @@ describe('guide examples', () => {
   });
   describe.each(examples)('%s', (f) => {
     const data = JSON.parse(read('examples/' + f));
-    it('holds routines in the format Export JSON writes, and nothing else', () => {
+    it('holds routines in the format Export writes, and nothing else', () => {
       expect(Object.keys(data)).toEqual(['routines']);
       expect(data.routines.length).toBeGreaterThan(0);
     });

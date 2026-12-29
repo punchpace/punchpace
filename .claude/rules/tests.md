@@ -37,6 +37,8 @@ It opens every screen and fails on:
 - a text button that differs from its kind (size, weight, padding, radius, height, fill), or a row of buttons not `--button-row-gap` apart;
 - a flash or pop under reduce motion.
 
+`transfer.test.js` covers export and import (#330): every mix, CSV, one routine onto a second device, the same file twice, Replace, an old file and offline.
+
 Settings is also checked signed in (#328), with `fake-cloud.js` in place of `cloud.js`: gaps, buttons, tap areas and WCAG in light and dark, and nothing sideways at 200% text, each with and without a failed sign-in and sync.
 Its questions (Sign out, Delete account) get the same checks, and scroll instead of squeezing their parts at 200% text (#336).
 

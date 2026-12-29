@@ -43,6 +43,7 @@ import { MINI, X, closeNotes, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
 import { sortable } from './drag.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
+import { openExport, openImport } from './transfer.js';
 import { banner, liveElsewhere, scheduleSync } from './sync.js';
 let ROUTING = false;
 let AFTER = null; // the view whose address is set once a history step has come off (show)
@@ -88,11 +89,15 @@ function routeOf(v) {
           ? '#/routines'
           : v === 'tpl'
             ? '#/templates'
-            : v === 'edit' && cur
-              ? cur._new
-                ? '#/new'
-                : '#/edit/' + cur.id
-              : '#/';
+            : v === 'exp'
+              ? '#/export'
+              : v === 'imp'
+                ? '#/import'
+                : v === 'edit' && cur
+                  ? cur._new
+                    ? '#/new'
+                    : '#/edit/' + cur.id
+                  : '#/';
 }
 function show(v) {
   const from = (document.querySelector('.view.on') || {}).id;
@@ -100,9 +105,11 @@ function show(v) {
   if ((v === 'lib' || v === 'routines') && document.getElementById('list')) renderList();
   if (v === 'edit') eTitle.textContent = cur && cur._new ? 'New routine' : 'Edit routine';
   document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === v));
-  // the side bar (issue 193) marks where you are; a routine open in the editor belongs to Routines
+  // the side bar (issue 193) marks where you are; a routine open in the editor belongs to Routines, Export and Import to
+  // Settings
+  const at = v === 'edit' ? 'routines' : v === 'exp' || v === 'imp' ? 'set' : v;
   document.querySelectorAll('#side [data-v]').forEach((b) => {
-    if (b.dataset.v === (v === 'edit' ? 'routines' : v)) b.setAttribute('aria-current', 'page');
+    if (b.dataset.v === at) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   scrollTo(0, 0);
@@ -154,6 +161,8 @@ function route() {
     else if (h === '#/settings') openSettings();
     else if (h === '#/routines') view === 'edit' && cur ? saveRoutine(false) : openRoutines();
     else if (h === '#/templates') openTemplates();
+    else if (h === '#/export') openExport();
+    else if (h === '#/import') openImport();
     else if ((m = h.match(/^#\/edit\/(.+)$/)) && R.find((r) => r.id === m[1])) {
       if (view !== 'edit' || !cur || cur.id !== m[1]) {
         if (d && d.id === m[1]) {
