@@ -860,15 +860,25 @@ test("phone Back closes a step's sheet or Routine settings, then leaves the edit
   await expect(edit(page)).not.toHaveClass(/\bon\b/);
 });
 
-// On a phone a tap on the dimmed backdrop closes a sheet, but a tap in the sheet's own empty space doesn't (#236)
-test('a tap in a sheet’s empty space leaves it open; the backdrop closes it', async ({ page }) => {
+// On a phone a step is a screen of its own, plain on the page (issue 336): it covers the whole screen, a tap in its empty
+// space leaves it open (#236), and its title and × stay in view while it scrolls
+test('on a phone a step fills the screen; its title and × stay in view', async ({ page }) => {
   await newRoutine(page);
   await page.locator('.tlhl .tlq').first().click(); // Get ready
   await expect(sheet(page).getByRole('heading', { name: 'Get ready' })).toBeVisible();
-  const s = await sheet(page).boundingBox();
-  await page.mouse.click(s.x + s.width - 6, s.y + s.height - 6); // the sheet's corner, its padding
+  const { width, height } = page.viewportSize();
+  expect(await sheet(page).boundingBox()).toEqual({ x: 0, y: 0, width, height });
+  expect(await sheet(page).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  );
+  await page.mouse.click(width - 4, height - 4);
   await expect(sheet(page)).toBeVisible();
-  await page.mouse.click(s.x + s.width / 2, Math.max(4, s.y - 40)); // the backdrop above it
+  // on a short screen, scrolled to its end
+  await page.setViewportSize({ width, height: 120 });
+  await sheet(page).evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  expect(await sheet(page).evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+  await expect(sheet(page).locator('#edSheetT')).toBeInViewport({ ratio: 1 });
+  await sheet(page).locator('.shclose').click();
   await expect(sheet(page)).not.toBeVisible();
 });
 

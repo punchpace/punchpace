@@ -326,11 +326,11 @@ function renderList() {
      icons, in the same two places on every row (design/README.md) */
   const full = (r) => {
     if (skip(r))
-      return `<div class="card rcard today skipped ${rc(r.color)}" data-id="${r.id}">${dotHtml()}
+      return `<div class="rcard today skipped ${rc(r.color)}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">Skipped</span></button>
    <span class="nogo" aria-hidden="true"></span><button class="ghost tg" ${does('click:skipToday', r.id, false)} aria-label="Undo skip: ${esc(r.name)}" title="Skipped today · add it back">${svgi('plus', 20)}</button></div>`;
     const ok = done(r);
-    return `<div class="card rcard ${ok ? 'done' : 'today'} ${rc(r.color)}" data-id="${r.id}">${dotHtml()}
+    return `<div class="rcard ${ok ? 'done' : 'today'} ${rc(r.color)}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 14, 2.5)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
    ${ok ? `<span class="nogo" aria-hidden="true"></span><button class="go again" ${does('click:startRun', r.id)} aria-label="Play ${esc(r.name)} again">${svgi('again', 20)}</button>` : off(r) + go(r)}</div>`;
   };
@@ -384,7 +384,7 @@ function renderList() {
      nothing is left; the routines themselves are on the Routines page, reached by All routines at the end */
   const hx = NX && tod.includes(NX) && !done(NX) ? NX : null,
     rest = act.filter((r) => r !== hx && !busy(r) && (tod.includes(r) || (planned(r) && skip(r))));
-  const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some(planned) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · add one from All routines</span></span></div>`;
+  const none = `<p class="noday">${svgi('moon', 18)}<span>${act.some(planned) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · add one from All routines</span></span></p>`;
   const all = `<button class="allr" ${does('click:openRoutines')}>All routines${svgi('right', 16)}</button>`;
   document.getElementById('list').innerHTML = !act.length
     ? arc.length
@@ -461,7 +461,7 @@ function renderRoutines() {
   el.innerHTML = act.length
     ? `<div class="grp">${sorted(act)
         .map(
-          (r) => `<div class="card rcard rrow ${rc(r.color)}" data-id="${r.id}">${dotHtml()}${grip}
+          (r) => `<div class="rcard rrow ${rc(r.color)}" data-id="${r.id}">${dotHtml()}${grip}
    <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}${move ? ` aria-description="Drag, or press and hold, to move; or Alt and the arrow keys"` : ''}><b>${esc(r.name)}</b><span class="muted">${detail(r)}</span></button>${tg(r)}</div>`,
         )
         .join('')}</div>`
@@ -474,7 +474,7 @@ function renderRoutines() {
     (archOpen
       ? arc
           .map(
-            (r) => `<div class="card rcard arch ${rc(r.color)}">${dotHtml()}
+            (r) => `<div class="rcard arch ${rc(r.color)}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}><b>${esc(r.name)}</b><span class="muted">${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${allSteps(r).length} step${allSteps(r).length !== 1 ? 's' : ''}</span></button>
    <button ${does('click:setArchived', r.id, false)}>Unarchive</button></div>`,
           )

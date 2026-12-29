@@ -494,7 +494,7 @@ function ask({ title, text, check, buttons, locked }) {
     document.body.appendChild(d);
   }
   if (d.open) d.close();
-  d.innerHTML = `<h2>${esc(title)}</h2>${text || ''}${check ? `<label class="chk"><input type="checkbox" id="askChk">${esc(check)}</label>` : ''}<div class="btns">${buttons.map(askBtn).join('')}</div>`;
+  d.innerHTML = `<div class="asktx"><h2>${esc(title)}</h2>${text || ''}</div>${check ? `<label class="chk"><input type="checkbox" id="askChk">${esc(check)}</label>` : ''}<div class="btns">${buttons.map(askBtn).join('')}</div>`;
   d.oncancel = (e) => {
     if (locked) e.preventDefault();
   };
@@ -963,7 +963,7 @@ function banner() {
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
-    h = `<div class="card rcard livebar ${rc(r.color, 'blue')}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} ${esc(runWhere(v, ME()))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
+    h = `<div class="rcard livebar ${rc(r.color, 'blue')}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} ${esc(runWhere(v, ME()))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;

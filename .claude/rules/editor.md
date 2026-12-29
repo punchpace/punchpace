@@ -35,16 +35,16 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
   Before it, Readable / To scale (#288: `tlScale`, `#e2Scale`, remembered on the device in `S.tlScale`): to scale, `layout` gives no part a minimum, so every second is the same width, the whole routine fits the width at zoom 1 (`zoomFit` is 1) and + still zooms in.
   A part narrower than a tile's padding is a strip (`.tls.tiny`); the timeline's arrows and the step list still reach it.
   The switch is hidden when both would look the same (`scaleDiffers`); switching goes back to zoom 1.
-- A Routine settings card (its text from `core/about.js`) and the steps as rows in the routine's colour, only the steps numbered (new steps from `newBlock` in `core/routine.js`).
+- Routine settings, plain on the page (`#e2About`; its text from `core/about.js`) and the steps as rows in the routine's colour, only the steps numbered (new steps from `newBlock` in `core/routine.js`).
   Its notes are a group of their own under a Notes heading, hidden without notes; they are styled (`ui/notes.js`, #136) and cut at three lines; `notesFit` measures the cut from the rendered notes, and a link reached past the cut opens them.
 - A test run stopped returns to the editor (`afterTest`).
 
 It writes the routine through fields that `ui/editor.js` reads (`readHead`, autosave).
 Their listeners in `ui/main.js` do nothing while no routine is open: Firefox fires input on them when it fills them back in on a reload (#305).
-Routine settings (`#e2Set`, opened by Edit on the card) holds colour, days, part of day, sound, logging, seconds per count and notes.
+Routine settings (`#e2Set`, opened by Edit beside its summary) holds colour, days, part of day, sound, logging, seconds per count and notes.
 Get ready, rounds, rest between rounds and Continue sit in a hidden holder (`#edFields`), set from the outline and its sheets.
 
-A step opens in its own sheet (`#edSheet`, `ui/sheets.js`: one per kind of step, writing through `setB`, so the routine format doesn't change).
+A step opens in its own sheet (`#edSheet`; on a phone a full, plain screen since #336, its title and × staying in view; `ui/sheets.js`: one per kind of step, writing through `setB`, so the routine format doesn't change).
 Its basics are in view, everything else under one More settings fold whose title, like the line under the name, names what's changed (`changes`).
 Its title is the step's number, its name the first field; Delete shows Undo for a few seconds.
 Combos, count words and a sequence's moves are plain text with the old syntax (Type, the default) or rows (List; the device remembers a switch to List per kind of list in `S.typeIn`).
@@ -55,8 +55,8 @@ A text box writes through `setB` without drawing the sheet again, so typing keep
 From 48em wide (#156; the Focus board since #151) the editor fills the screen and the side bar makes way:
 
 - the preview large on the left;
-- on the right a panel with what you open (the same `#edSheet`, opened with `show()` instead of `showModal()`, or Routine settings), or else the settings card and the steps as rows (`#e2Panel`, #245: a row opens its step in the panel and closing it brings focus back to the row; the row at the preview's playhead is marked, `markNow`);
-- the timeline across the bottom, framed by lines rather than cards.
+- on the right a panel with what you open (the same `#edSheet`, opened with `show()` instead of `showModal()`, or Routine settings), or else the settings summary and the steps as rows (`#e2Panel`, #245: a row opens its step in the panel and closing it brings focus back to the row; the row at the preview's playhead is marked, `markNow`);
+- the timeline across the bottom, framed by lines rather than boxes.
 
 The Position line in a step's panel (‹ Move earlier, › Move later) changes the order, and is the keyboard way.
 Press and hold a step's row to move it (#162), its Rest after with it (one `.olitem`); a mouse drags it right away (its row shows the pointer, as a click opens it, and the grabbing hand while it moves).
@@ -76,8 +76,8 @@ A Timed step's sheet has It is: Work / Rest (`kind`); a rest is an unnumbered re
 
 Routines have no icon on screen (#188); the `icon` field stays in the format and sync.
 
-`test/e2e/editor.test.js` covers the editor: it passes tasks 1 to 7 of the editor test (#150; task 2, sets, on a phone and as task 7 on a computer, with 4px between every row of the list; a set folds and opens by tap and keyboard, is remembered, and a tile tap opens it) and matches the Focus board (name, settings and notes card, numbered rows in the routine's colour, chips).
+`test/e2e/editor.test.js` covers the editor: it passes tasks 1 to 7 of the editor test (#150; task 2, sets, on a phone and as task 7 on a computer, with 4px between every row of the list; a set folds and opens by tap and keyboard, is remembered, and a tile tap opens it) and matches the Focus board (name, settings and notes, numbered rows in the routine's colour, chips).
 A step moves by press and hold and drag (a quick swipe doesn't lift it), by a mouse drag on a computer, and with ↑ ↓ and Done once held; reduce motion and 44px taps are checked.
 The preview plays with sound only once Sound is on, and pausing or moving the playhead stops the voice.
 Each kind of step's sheet and Routine settings save what they change; a routine the old editor saved opens with its rows and is stored as v5 (its Rest block a timed rest), playing the same; it works with only the keyboard.
-On a computer and a phone turned sideways it checks the Focus board: a step (opened from the timeline, in the Name, Cue, Length order) and Routine settings in the panel beside the preview, the timeline across the bottom, and with nothing open the settings card and the step rows in the panel, a row opening its step there.
+On a computer and a phone turned sideways it checks the Focus board: a step (opened from the timeline, in the Name, Cue, Length order) and Routine settings in the panel beside the preview, the timeline across the bottom, and with nothing open the settings summary and the step rows in the panel, a row opening its step there.

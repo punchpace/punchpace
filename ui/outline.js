@@ -740,7 +740,7 @@ function openPart(p) {
       block: 'nearest',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
-  // focus goes back to the timeline it was opened from; on a phone, where the panel is a sheet over it, to its row
+  // focus goes back to the timeline it was opened from; on a phone, where the sheet covers the screen, to its row
   openSheet(kind, id, (!wide() && row) || e2Tl);
 }
 
@@ -870,14 +870,6 @@ edSheet.addEventListener('close', () => {
 // where focus goes: the element, or the timeline when it isn't on screen (a row hidden while Routine settings is open
 // in the panel)
 const shown = (el) => (el && el.getClientRects().length ? el : e2Tl);
-/* a tap on the dimmed backdrop closes the sheet, like Done. The backdrop is the dialog itself to the click, and so is
-   the sheet's own empty space (its padding, issue 236): only a tap outside the sheet counts, and only over a phone's
-   backdrop: the panel beside the preview has none */
-edSheet.addEventListener('click', (e) => {
-  if (e.target !== edSheet || !edSheet.matches(':modal')) return;
-  const r = edSheet.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSheet();
-});
 // Esc closes the panel too (a modal sheet does that by itself)
 edSheet.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !edSheet.matches(':modal')) {

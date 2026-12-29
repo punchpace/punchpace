@@ -30,13 +30,15 @@ It opens every screen and fails on:
 - a control with a tap area under 44px, or any WCAG A/AA problem axe-core finds (contrast under 4.5:1, a field or control without a name; axe-core is injected with the security policy bypassed for that test only);
 - anything sticking out sideways at 320px wide with the text at 200%, and run screen parts that overlap on a short screen with the text at 200%;
 - anything on the run screen that moves or changes size while a step runs (new combos of very different lengths, counts with cue words; recorded every frame, so an effect that moves things fails too), or a combo or cue that doesn't fit its room;
-- a home card's name or details running under its buttons;
+- a box (a fill, a border all round, a shadow) that isn't a control or one of the exceptions in `design/README.md` (#336: `BOXES`);
+- a home row's name or details running under its buttons;
 - a vertical gap on any screen (the run screen aside) that isn't one of the spacing rule's five, or a label not 8px above its field;
 - a Settings section whose parts aren't spaced by its one rule (`design/README.md`);
 - a text button that differs from its kind (size, weight, padding, radius, height, fill), or a row of buttons not `--button-row-gap` apart;
 - a flash or pop under reduce motion.
 
 Settings is also checked signed in (#328), with `fake-cloud.js` in place of `cloud.js`: gaps, buttons, tap areas and WCAG in light and dark, and nothing sideways at 200% text, each with and without a failed sign-in and sync.
+Its questions (Sign out, Delete account) get the same checks, and scroll instead of squeezing their parts at 200% text (#336).
 
 With workouts in storage it opens a day of the week and a workout in History by keyboard and checks both screens again, and steps to next week as planned (#320: no streak, nothing done, no further) and back.
 It checks that Home's rows show only their length, lined up (#258), that Up next's name breaks only between words in at most two lines from 320px to a computer, with the text at 100% and 200% (#273), that This week's days have the colours of their squares in the 12 weeks (#251), and that on a computer a routine on the Routines page moves with a mouse drag, without a hold (#271).
