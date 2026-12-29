@@ -66,6 +66,7 @@ const wcagProblems = async (page, scope) => {
 const check = async (page, scope) => {
   expect.soft(await small(page, scope), `controls under ${TARGET}px in ${scope}`).toEqual([]);
   expect.soft(await wcagProblems(page, scope), `WCAG A/AA problems in ${scope}`).toEqual([]);
+  expect.soft(await boxProblems(page, scope), `boxes in ${scope}`).toEqual([]);
 };
 
 // Opens every screen in turn and runs check on it: home, week, history, Settings (all its explainers open), the editor
@@ -159,7 +160,8 @@ async function everyScreen(page, check) {
   await check(page, '#run');
 }
 
-test('every screen: tap areas of at least 44px and no WCAG A/AA problems', ({ page }) => everyScreen(page, check));
+test('every screen: tap areas of at least 44px, no WCAG A/AA problems, no boxes but those allowed', ({ page }) =>
+  everyScreen(page, check));
 
 // Everything on a screen that sticks out past its right or left edge, a screen (a step's sheet) that scrolls sideways
 // inside itself, and a button whose label is cut off (#212)
@@ -1161,6 +1163,7 @@ test.describe('buttons on a computer', () => {
     }
     await expect(page.locator('#doneView').getByRole('button', { name: 'Close' })).toBeVisible();
     expect.soft(await buttonProblems(page, '#run'), 'the Done screen').toEqual([]);
+    expect.soft(await boxProblems(page, '#run'), 'boxes on the Done screen').toEqual([]);
   });
 });
 
@@ -1181,6 +1184,59 @@ test.describe('a new install', () => {
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     expect.soft(await sideways(page, '#lib'), 'the empty Home at 200%').toEqual([]);
   });
+});
+
+// Content sits plain on the page (issue 336, design/README.md, boxes): anything at least a tap target tall that has a
+// fill of its own, a border all round or a shadow, and isn't a control, a tile of the timeline, a style guide swatch or
+// an exception the design rules list. Part of check, so every screen it opens is measured. A new box fails there: make
+// it plain, or add it to both lists
+const BOXES = [
+  'dialog.ask', // a question
+  '#toast, .undo, .volpop, .e2move, .drag', // floats over the page
+  '.vnote', // a warning
+  '#liveBar .rcard', // a workout running or paused
+  '.pv', // the editor's preview
+  '.olpick', // the bar while you pick the steps of a set
+].join(', ');
+const boxProblems = (page, scope) =>
+  page.evaluate(
+    ({ scope, boxes }) => {
+      const CONTROL =
+        'button, a, input, select, textarea, summary, label, [role=radiogroup], .seg, .nval, svg, .tls, .sgsw, .sgbox';
+      const clear = (c) => c === 'transparent' || /, 0\)$|\/ 0\)$/.test(c);
+      const bg = getComputedStyle(document.body).backgroundColor;
+      const out = [];
+      for (const e of document.querySelectorAll(`${scope}, ${scope} *`)) {
+        const r = e.getBoundingClientRect(),
+          cs = getComputedStyle(e);
+        if (r.width < 44 || r.height < 44 || cs.visibility === 'hidden') continue;
+        if (e.matches(boxes) || e.closest(CONTROL)) continue;
+        const why = [];
+        if (!clear(cs.backgroundColor) && cs.backgroundColor !== bg) why.push(`fill ${cs.backgroundColor}`);
+        const sides = ['Top', 'Right', 'Bottom', 'Left'];
+        if (sides.every((s) => parseFloat(cs[`border${s}Width`]) && !clear(cs[`border${s}Color`])))
+          why.push('a border all round');
+        if (cs.boxShadow !== 'none') why.push('a shadow');
+        if (why.length) out.push(`${e.tagName.toLowerCase()}#${e.id}.${[...e.classList].join('.')}: ${why.join(', ')}`);
+      }
+      return [...new Set(out)];
+    },
+    { scope, boxes: BOXES },
+  );
+test('a day with nothing planned, the privacy page and the style guide have no boxes', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    const block = { id: 'p-b', type: 'timed', name: 'Work', work: 30 };
+    localStorage.setItem('rf2_routines', JSON.stringify([{ id: 'p', name: 'Plain', days: [], blocks: [block] }]));
+  });
+  await page.reload();
+  await expect(page.getByText('Nothing planned for today')).toBeVisible();
+  expect.soft(await boxProblems(page, '#lib'), 'Home').toEqual([]);
+  expect.soft(await spacingProblems(page, '#lib'), 'gaps on Home').toEqual([]);
+  await page.goto('privacy.html');
+  expect.soft(await boxProblems(page, 'main'), 'the privacy page').toEqual([]);
+  await page.goto('design.html');
+  expect.soft(await boxProblems(page, '#sgParts'), "the style guide's components").toEqual([]);
 });
 
 test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
@@ -1870,6 +1926,47 @@ test.describe('Settings, signed in', () => {
     expect.soft(await cutOff(page), 'cut off').toEqual([]);
     await troubles(page);
     expect.soft(await sideways(page, '#set'), 'with a failed sign-in and sync').toEqual([]);
+  });
+
+  // the questions (issue 336): plain text on one surface without a border, light and dark, and at 200% text
+  const QUESTIONS = [
+    ['Sign out', 'Sign out?'],
+    ['Delete account', 'Delete account?'],
+  ];
+  for (const colorScheme of ['light', 'dark'])
+    test(`the questions have the look, gaps, buttons and taps of the design rules, ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await settings(page, null);
+      for (const [button, title] of QUESTIONS) {
+        await page.locator('#syncCard').getByRole('button', { name: button, exact: true }).click();
+        const q = page.locator('dialog.ask');
+        await expect(q.getByRole('heading', { name: title })).toBeVisible();
+        await expect(q.getByRole('button', { name: 'Cancel' })).toBeFocused(); // Enter never confirms by accident
+        expect.soft(await q.evaluate((e) => getComputedStyle(e).borderTopWidth), `${title} border`).toBe('0px');
+        expect.soft(await spacingProblems(page, 'dialog.ask'), `${title} gaps`).toEqual([]);
+        expect.soft(await buttonProblems(page, 'dialog.ask'), `${title} buttons`).toEqual([]);
+        await check(page, 'dialog.ask');
+        await q.getByRole('button', { name: 'Cancel' }).click();
+        await expect(q).toBeHidden();
+      }
+    });
+  test('the questions at 200% text on a 320px screen: nothing sticks out sideways', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await settings(page, null);
+    for (const [button, title] of QUESTIONS) {
+      await page.locator('#syncCard').getByRole('button', { name: button, exact: true }).click();
+      expect.soft(await sideways(page, 'dialog.ask'), title).toEqual([]);
+      // it scrolls rather than squeezing a part smaller than its text, which would run over the next one
+      const squeezed = await page
+        .locator('dialog.ask > *')
+        .evaluateAll((all) => all.filter((e) => e.scrollHeight > e.clientHeight + 2).map((e) => e.className));
+      expect.soft(squeezed, title).toEqual([]);
+      await page.locator('dialog.ask').getByRole('button', { name: 'Cancel' }).click();
+    }
   });
 
   // About → Usage counts per week (#277)

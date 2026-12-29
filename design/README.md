@@ -29,7 +29,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 
 - ✓ No colour values in `core/`, `ui/` or `styles.css`: use a theme token.
   Exceptions: the `theme-color` meta tag and `manifest.webmanifest` can't use CSS variables, so they repeat `--bg` (checked to match).
-- ✓ Text is at least **4.5:1** against what it sits on (WCAG AA), on the page, cards and raised cards.
+- ✓ Text is at least **4.5:1** against what it sits on (WCAG AA), on the page, surfaces and raised surfaces.
   That's why there are separate text tokens for coloured text: `--accent-text` and `--danger-text` are a little lighter than the `--accent` and `--danger` fills.
 - ✓ Text and icons on a bright fill (the accent, routine colours, step colours) use `--on-accent`.
 - ✓ The focus ring (`--focus`) is at least **3:1** against every background.
@@ -42,6 +42,25 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 - Tints of a colour (a timeline tile, a move tag) are made with `color-mix()`, not by adding hex alpha to a colour.
 - ✓ Each token is used somewhere; remove tokens that aren't.
 
+**Boxes**
+
+- **Content sits plain on the page; a box is the exception** (#336).
+  A box is a fill of its own, a border all round or a shadow around content.
+  Space, headings and lines set things apart instead: rows, a section, a note, a routine's settings and what you open (a step on a phone, notes on the run screen) have no box.
+  The only ones allowed:
+  - a question that needs an answer before you go on (`dialog.ask`): one plain surface over the dimmed page, no border, its words and its buttons 20px apart
+  - what floats over the page: a message (`#toast`, `.undo`), the volume (`.volpop`), a lifted row and its bar (`.drag`, `.e2move`)
+  - a warning (`.vnote`)
+  - a workout running or paused, on Home (`#liveBar`)
+  - the editor's preview (`.pv`), which stands for the run screen
+  - the bar while you pick the steps of a set (`.olpick`)
+
+  Controls (buttons, fields, choices), tags, the timeline's tiles and the highlight of a selected row aren't boxes in this sense.
+  `test/e2e/a11y.test.js` fails on any other box; a new exception goes in both lists, with its reason.
+
+- **What you open takes the screen, not a box over it.**
+  On a phone a step, the rounds and Get ready are a screen of their own on the page's background, the title and × staying in view; from 48em they are in the panel beside the preview.
+
 **Spacing, type, shape, motion**
 
 - Spacing is on a **4px grid** (`--space-1` = 4px … `--space-16` = 64px).
@@ -53,8 +72,8 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   - 8px (`--space-2`): a label and its field, a heading and what it heads, items in a list
     (the editor's step list is the exception, 4px: its rows read as one timeline, steps and their rests together; sets keep 4px inside and around them, and their steps are indented beside a line in the routine's colour, as thick as the steps' bars, hanging from the chevron that folds the set, 8px clear of its rows: a line, not a gap, marks them)
   - 12px (`--space-3`): fields and controls in one group, rows of a form
-  - 20px (`--space-5`): groups within a card or a section
-  - 24px (`--space-6`): cards and sections on a screen
+  - 20px (`--space-5`): groups within a section
+  - 24px (`--space-6`): sections on a screen
 
   16px is not a vertical gap: between groups and between sections must look different.
   The parent sets the gaps (`gap` on a flex or grid stack), and its children carry no margins of their own, so nothing ends up too close by accident.
@@ -76,7 +95,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 - **Buttons** (#255): every text button has one size, weight, padding, radius and icon gap, from the `button` tokens (`--button-*`), set once at the top of `styles.css`.
   No screen sets a button's font, padding or weight of its own, and no button has a `style="…"`.
   A kind changes only its colours:
-  - **Quiet**, the default `<button>`: a fill one step up from what it sits on (`--fill`: `--surface` on the page's background, `--surface-raised` on a card, a dialog or a phone's step sheet).
+  - **Quiet**, the default `<button>`: a fill one step up from what it sits on (`--fill`: `--surface` on the page's background, `--surface-raised` in a question dialog).
     Test, Export JSON, Duplicate, the add-a-step buttons.
   - **Main**, `.primary`: the accent, in Saira italic.
     One to a screen at most.
@@ -159,7 +178,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 - Layouts hold up at a larger text size: nothing sticks out sideways at 320px wide with the text at 200%.
   Breakpoints (`@media (max-width: …)`) are in `em`, so a narrow layout starts earlier when the text is bigger (35em = 560px at the default size).
   A row of buttons or chips wraps rather than overflowing.
-- Radii: `--radius-sm` for tags, `-md` for buttons and inputs, `-lg` for cards and dialogs, `-pill` for chips, `-round` for circles.
+- Radii: `--radius-sm` for tags, `-md` for buttons and inputs, `-lg` for dialogs and other boxes, `-pill` for chips, `-round` for circles.
 - Animations use `--duration-fast` (press feedback), `-base` (movement) or `-slow` (progress).
   Decorative ones (a flash, a zoom, a pop) are switched off under `prefers-reduced-motion: reduce`, in the block after `@keyframes pop` in `styles.css`; a smooth scroll becomes a jump.
 - Touch targets are at least **44px** (`--size-target`; `--size-target-lg`, 48px, where there is room, like the run controls).
@@ -167,7 +186,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   A control that looks smaller (an icon, a colour swatch, the − / + in a field) keeps its look and gets the tap area from an invisible `::after` around it: add it to the list at the top of `styles.css`.
   `test/e2e/a11y.test.js` measures every control on every screen.
 - ✓ The edge of a field (input, select, text area) uses `--border-control`, at least **3:1**, because it shows where to type.
-  Cards and buttons keep the subtle `--border`.
+  Lines between things and the edge of what floats keep the subtle `--border`.
 - Don't dim text with `opacity`: it drops below 4.5:1 without the token test noticing.
   Use `--text-muted` instead; `test/e2e/a11y.test.js` checks the contrast of what's on screen.
 

@@ -175,14 +175,14 @@ ${sample ? `            ${sample}\n` : ''}            <span class="sgtx"><code>$
   const component = (title, about, body) => `      <div class="sgg">
         <h3 class="sech">${esc(title)}</h3>
         <p class="muted">${esc(about)}</p>
-        <div class="card">
+        <div>
           ${body}
         </div>
       </div>`;
   const componentGroups = [
     component(
       'Buttons',
-      'One size for every kind. Quiet is the default; one Main per screen, for its main action. Each sample sits on a card, as in the app.',
+      'One size for every kind. Quiet is the default; one Main per screen, for its main action.',
       `<div class="sgrowbtn">
           <button type="button">Quiet</button>
           <button type="button" class="primary">Main</button>

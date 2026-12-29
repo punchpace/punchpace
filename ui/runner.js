@@ -208,7 +208,7 @@ function liveCard() {
      it, then pause or play in its colour, and a thin bar for how far along it is. The whole banner opens the workout;
      its name is a button (no action of its own: the click reaches the banner's), so a keyboard and a screen reader
      reach it (issue 131) */
-  return `<div class="card rcard live ${rc(r.color, 'blue')}" id="mcard" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><span class="lbw">In progress</span><span class="lbn"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
+  return `<div class="rcard live ${rc(r.color, 'blue')}" id="mcard" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><span class="lbw">In progress</span><span class="lbn"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
 }
 // where a workout shared by another device is, for its row on Home (issue 215): its step and round, as the minimized
 // card says them; '' when it can't be read
