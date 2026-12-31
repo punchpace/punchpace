@@ -27,6 +27,9 @@ What each module holds:
 - `timeline.js`: the editor's timeline, a routine as the parts it runs, each with its block.
 - `preview.js`: what the editor's preview shows, and the timeline's `layout`.
 - `about.js`: what the editor's settings and notes card says.
+- `transfer.js`: export and import (#330): what goes in a file, reading one (old, single-routine and hand-made ones too; what can't be read or is too big for the database is left out and counted), and the history as CSV.
+  A routine is here already when its id matches, or else its name; an added one keeps its id from the file, so importing twice adds nothing.
+  A copy always gets a name of its own: `merge` folds identical routines into one.
 - `notes.js`: a routine's notes read as a small piece of Markdown (#136): headings, lists, bold, italics and `https://` or `http://` links; anything else stays as typed.
   It never makes HTML: `ui/notes.js` builds the elements with text only, so a tag or script in a note shows as text.
 - `windows.js`: what another open window's storage change means, and which window of this device plays a running workout (`playsHere`, `restoreAs`, `isCopy`, `runWhere`; #79, `docs/multi-device.md`).

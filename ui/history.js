@@ -1,14 +1,13 @@
-/* History & streaks, import/export. */
+/* History & streaks. */
 import { does } from './actions.js';
-import { isNewer, mig, norm, uid } from '../core/routine.js';
 import { heatLevels, streakOf } from '../core/schedule.js';
 import { dayAdd, dk, kd, mmss, weekStart } from '../core/time.js';
-import { esc, nsTag, plural, rc, svgi, toast } from './html.js';
-// The shared data keeps its short names for now (H: history, HDEL: removed workouts, R: routines, S: settings):
+import { esc, nsTag, plural, rc, svgi } from './html.js';
+// The shared data keeps its short names for now (H: history, HDEL: removed workouts):
 // they are renamed in storage.js and every module that uses them at once, in a later step of #71.
-import { H, HDEL, R, S, persist, saveH, setH, setS } from './storage.js';
+import { H, HDEL, saveH, setH } from './storage.js';
 import { scheduleSync } from './sync.js';
-import { renderList, show } from './views.js';
+import { show } from './views.js';
 
 function streaks(list = H) {
   return streakOf(list);
@@ -143,57 +142,4 @@ function workoutRow(h) {
   );
 }
 
-function exportAll() {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ routines: R, settings: S, history: H }, null, 2)], { type: 'application/json' }),
-  );
-  link.download = 'punchpace-routines.json';
-  link.click();
-}
-function importAll(input) {
-  const file = input.files[0];
-  if (!file) return;
-  file.text().then((text) => {
-    try {
-      const data = JSON.parse(text);
-      const list = data.routines || data;
-      let later = 0;
-      (Array.isArray(list) ? list : [list]).forEach((r) => {
-        if (!r || typeof r !== 'object') return;
-        // from a newer version: kept exactly as it is, only with an id of its own here
-        if (isNewer(r)) {
-          later++;
-          const x = { ...r, id: uid() };
-          delete x.upd;
-          R.push(x);
-          return;
-        }
-        r = mig(r);
-        r.id = uid();
-        r = norm({ ...r, blocks: (r.blocks || []).map((b) => ({ ...b, id: uid() })) });
-        delete r.upd;
-        R.push(r);
-      });
-      if (data.settings) setS({ ...S, ...data.settings });
-      if (Array.isArray(data.history)) {
-        const ids = new Set(H.map((h) => h.id));
-        data.history.forEach((h) => {
-          if (h && h.id && !ids.has(h.id) && !HDEL[h.id]) H.push(h);
-        });
-        H.sort((a, b) => a.ts - b.ts);
-        saveH();
-      }
-      persist();
-      renderList();
-      if (later)
-        toast(
-          `${later} routine${later > 1 ? 's come' : ' comes'} from a newer version of PunchPace: kept as ${later > 1 ? 'they are' : 'it is'}. Update the app to change or start ${later > 1 ? 'them' : 'it'}.`,
-        );
-    } catch (e) {
-      alert('Invalid file');
-    }
-  });
-  input.value = '';
-}
-export { heatmap, streaks, logWorkout, updHistBtn, openHist, delHist, renderHist, exportAll, importAll };
+export { heatmap, streaks, logWorkout, updHistBtn, openHist, delHist, renderHist };

@@ -17,6 +17,11 @@ async function newRoutine(page) {
   await page.locator('#tpl').getByRole('button', { name: 'Blank routine' }).click();
 }
 
+const importFile = (page, text) =>
+  page
+    .locator('#impFile')
+    .setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+
 const AXE = createRequire(import.meta.url).resolve('axe-core');
 const TARGET = 44;
 
@@ -87,6 +92,32 @@ async function everyScreen(page, check) {
   await page.getByRole('button', { name: 'Settings' }).click();
   for (const d of await page.locator('#set details').all()) await d.locator('summary').click();
   await check(page, '#set');
+  // Export (issue 330): everything, then its routines open to pick from, then only the history, which has a format
+  const have = await page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')));
+  await page.locator('#set').getByRole('button', { name: 'Export', exact: true }).click();
+  await check(page, '#exp');
+  if (have.length > 1) await page.locator('#exOpen').click();
+  await check(page, '#exp');
+  await page.locator('#exp').getByRole('button', { name: 'Back' }).click();
+  // Import: a file with a new routine, one that's the same and one that differs, workouts, settings and something broken
+  const file = {
+    routines: [
+      { ...have[0], id: 'new1', name: 'A new routine with a name that needs more than one line on a phone' },
+      { ...have[0], id: 'new2', name: 'Another' },
+      have[0],
+      { ...have[1], rounds: 7 },
+      3,
+    ],
+    history: [{ id: 'tw1', ts: Date.now(), name: 'Alpha', dur: 60, rounds: 1 }],
+    settings: { rate: 1.1 },
+  };
+  await importFile(page, JSON.stringify(file));
+  await expect(page.locator('#impBody .srow')).toHaveCount(6);
+  await check(page, '#imp');
+  // a file it can't read
+  await importFile(page, 'no');
+  await check(page, '#imp');
+  await page.locator('#imp').getByRole('button', { name: 'Back' }).click();
   await page.locator('#set').getByRole('button', { name: 'Back' }).click();
 
   // the Routines page (#207), its archived routines open

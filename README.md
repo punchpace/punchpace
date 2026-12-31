@@ -36,6 +36,7 @@ Sign in with Google or GitHub only if you want your routines and workouts on mor
 - **Plans your day:** routines show up on the days and times of day you choose, with the next one ready to start.
 - **Keeps track:** a history, streaks, and a week that shows what's done and what's left, with next week as planned.
 - **Easy to edit:** a timeline of your routine with a preview, so you see and hear how it runs before you start.
+- **Yours to take along:** export everything, or share a single routine as a file.
 - **Works anywhere:** on a phone, tablet or computer, installable, offline, and synced across devices if you sign in.
 - **For everyone:** light and dark, follows your text size and reduce motion, works with a keyboard and a screen reader.
 

@@ -62,7 +62,7 @@ function store(area, k, v) {
   } catch (e) {
     if (!storeWarned) {
       storeWarned = true;
-      toast('Could not save on this device (storage full or blocked). Export a JSON backup in Settings.');
+      toast('Could not save on this device (storage full or blocked). Export your data in Settings to keep it.');
     }
     return false;
   }

@@ -96,7 +96,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   No screen sets a button's font, padding or weight of its own, and no button has a `style="…"`.
   A kind changes only its colours:
   - **Quiet**, the default `<button>`: a fill one step up from what it sits on (`--fill`: `--surface` on the page's background, `--surface-raised` in a question dialog).
-    Test, Export JSON, Duplicate, the add-a-step buttons.
+    Test, Export, Duplicate, the add-a-step buttons.
   - **Main**, `.primary`: the accent, in Saira italic.
     One to a screen at most.
     `.lg` makes it the large button for the one big action on a screen (Start under Up next, Next on the Done screen).

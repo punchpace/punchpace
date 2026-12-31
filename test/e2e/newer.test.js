@@ -25,7 +25,9 @@ const LATER = {
   ],
 };
 const stored = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('rf2_routines')).filter((r) => r.name === 'From a later app'));
+  page.evaluate(() =>
+    JSON.parse(localStorage.getItem('rf2_routines')).filter((r) => r.name.startsWith('From a later app')),
+  );
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -57,19 +59,22 @@ test('putting it on today says to update the app and changes nothing', async ({ 
   expect(await stored(page)).toEqual([LATER]);
 });
 
-test('importing it keeps it as it is, with an id of its own, and says so', async ({ page }) => {
+test('a copy of it from a file keeps it as it is, with an id and name of its own, and says so', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   const { id, upd, ...rest } = LATER;
-  await page.locator('#set input[type=file]').setInputFiles({
+  await page.locator('#impFile').setInputFiles({
     name: 'export.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ routines: [{ ...LATER, name: 'From a later app' }] })),
   });
+  // one with that id is here already: a copy is added only when asked for
+  await page.locator('#imp').getByRole('radio', { name: 'Add a copy' }).click();
+  await page.locator('#imp').getByRole('button', { name: 'Import', exact: true }).click();
   await expect(page.locator('#toast')).toContainText('1 routine comes from a newer version of PunchPace');
   const both = await stored(page);
   expect(both).toHaveLength(2);
   const copy = both.find((r) => r.id !== LATER.id);
   const { id: id2, upd: upd2, ...copyRest } = copy;
-  expect(copyRest).toEqual(rest);
+  expect(copyRest).toEqual({ ...rest, name: 'From a later app (copy)' });
   expect(both.find((r) => r.id === LATER.id)).toEqual(LATER);
 });

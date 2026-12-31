@@ -1,5 +1,5 @@
 /* Takes the README screenshots: `npm run screenshots` builds the site, opens it with the demo routines (demo.json, an
-   export like Settings → Backup → Export JSON makes) and a made-up history, and saves each screen next to this file.
+   export like Settings → Data → Export makes) and a made-up history, and saves each screen next to this file.
    The date, the time and the random combo order are fixed, so running it again only changes a picture when its screen
    changed. Each screen is taken in light and in dark mode. Run it when a pull request changes a screen the README shows. */
 import { readFileSync } from 'node:fs';

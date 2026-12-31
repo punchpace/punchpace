@@ -513,6 +513,7 @@
           </section>
           <div class="row">
             <button class="shq ib" id="e2Arch" data-on="click:toggleArchiveCur"></button>
+            <button class="shq ib" data-on="click:exportCur"><i data-ic="download"></i>Export</button>
             <button class="rm danger ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
           </div>
         </div>
@@ -567,6 +568,28 @@
       </section>
 
       <!-- SETTINGS: sections with the slash heading (Focus, #192), each a stack spaced by one rule (design/README.md) -->
+      <!-- EXPORT and IMPORT (issue 330), from Settings: ui/transfer.js -->
+      <section id="exp" class="view xfer">
+        <header class="vhead">
+          <button class="ghost ib edge-start navback" data-on="click:openSettings" title="Back">
+            <i data-ic="back"></i>Back
+          </button>
+          <h2>Export</h2>
+        </header>
+        <div id="expBody"></div>
+      </section>
+      <section id="imp" class="view xfer">
+        <header class="vhead">
+          <button class="ghost ib edge-start navback" data-on="click:openSettings" title="Back">
+            <i data-ic="back"></i>Back
+          </button>
+          <h2>Import</h2>
+          <p class="muted" id="impName"></p>
+        </header>
+        <div id="impBody"></div>
+      </section>
+      <input type="file" id="impFile" accept=".json,application/json" hidden data-on="change:fileIn" />
+
       <section id="set" class="view">
         <header class="sethead">
           <button class="ghost ib edge-start navback" data-on="click:show" data-args='["lib"]'>
@@ -607,13 +630,11 @@
           <h3 class="sech">Data</h3>
           <div class="sgrp" id="syncCard"></div>
           <div class="sgrp">
-            <h4 class="ssub">Backup</h4>
-            <p class="muted">Save your routines to a file, or load them from one.</p>
+            <h4 class="ssub">Export and import</h4>
+            <p class="muted">Save your routines, history or settings to a file, or add them from one.</p>
             <div class="row">
-              <button class="ib" data-on="click:exportAll">Export JSON</button>
-              <label class="ib btn"
-                >Import JSON<input type="file" accept=".json" hidden data-on="change:importAll"
-              /></label>
+              <button class="ib" data-on="click:openExport"><i data-ic="download"></i>Export</button>
+              <button class="ib" data-on="click:pickFile"><i data-ic="upload"></i>Import</button>
             </div>
           </div>
           <!-- only while signed out (issue 303): signed in, Sign out and clear does this (ui/sync.js resetShow) -->

@@ -507,7 +507,7 @@ h2 {
 }
 /* a section starts with a line across, 24px above and below it, so sections read apart; the groups inside a section
    have only space between them (20px), so a group never looks like a section of its own */
-#set .sset + .sset {
+:is(#set, .xfer) .sset + .sset {
   margin-top: var(--space-6);
   padding-top: var(--space-6);
   border-top: 1px solid var(--border);
@@ -515,15 +515,15 @@ h2 {
 /* the section's name in the text colour and its slash in the accent, so each section's start stands out. Home keeps
    the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots. Routine settings
    (.e2sec) is a settings screen too, scanned the same way (#253) */
-#set .sset > .sech,
+:is(#set, .xfer) .sset > .sech,
 #e2Set .e2sec > .sech {
   color: var(--text);
 }
-#set .sset > .sech::before,
+:is(#set, .xfer) .sset > .sech::before,
 #e2Set .e2sec > .sech::before {
   background: var(--accent);
 }
-#set .sset,
+:is(#set, .xfer) .sset,
 .sgrp {
   display: flex;
   flex-direction: column;
@@ -533,16 +533,63 @@ h2 {
 #countsGrp[hidden] {
   display: none;
 }
-#set .sset > *,
+:is(#set, .xfer) .sset > *,
 .sgrp > * {
   margin: 0;
 }
-#set .sset > .sech + *,
+:is(#set, .xfer) .sset > .sech + *,
 .sgrp > .ssub + * {
   margin-top: calc(var(--space-2) - var(--space-3));
 }
-#set .sset > :not(.sech) + .sgrp {
+:is(#set, .xfer) .sset > :not(.sech) + .sgrp {
   margin-top: calc(var(--space-5) - var(--space-3));
+}
+/* Export and Import (issue 330): sections as in Settings, then the button that does it, 24px under them */
+.xfer :is(.sset, .srows, button)[hidden],
+#exFmt[hidden] {
+  display: none;
+}
+#exFmt > .fhint {
+  margin-top: calc(var(--space-1) - var(--space-3)); /* 4px under its field */
+}
+.xopen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+#impName:empty {
+  display: none;
+}
+.xgo,
+.xbad {
+  margin: var(--space-6) 0 0;
+}
+.xnone {
+  margin: 0 0 var(--space-3);
+}
+/* a routine in a list: its dot on the first line of its name, which wraps in full (two can differ only at the end) */
+.xname {
+  display: flex;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.xname .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: calc((1lh - 10px) / 2);
+  border-radius: var(--radius-round);
+  background: var(--c);
+}
+.xname + .muted,
+.srt > span:has(> .xname) + .muted {
+  padding-inline-start: calc(10px + var(--space-3)); /* under the name, past the dot */
+}
+/* one you already have: what to do with it under its name, as a field under its label */
+.srow.xhave {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
 }
 /* Guidance: the switch row, then the hours it uses, 12px apart as fields of one group */
 #partForm {
@@ -2679,11 +2726,12 @@ header {
   color: var(--text);
 }
 /* Archived's chevron: turns down when the list is open */
-.lfoot .chev {
+:is(.lfoot, .xopen) .chev {
   display: inline-flex;
   transition: transform var(--duration-base);
 }
-.lfoot [aria-expanded='true'] > .chev {
+.lfoot [aria-expanded='true'] > .chev,
+.xopen[aria-expanded='true'] > .chev {
   transform: rotate(90deg);
 }
 #e2Set .swatches {

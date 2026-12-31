@@ -33,7 +33,7 @@ import {
   vMeasure,
   vfAll,
 } from './editor.js';
-import { delHist, exportAll, importAll, openHist } from './history.js';
+import { delHist, openHist } from './history.js';
 import { infoToggle, svgi, watchChoices } from './html.js';
 import { forwardFromOldAddress, takeInMove } from './move.js';
 import {
@@ -101,6 +101,23 @@ import {
   signOutNow,
   syncNow,
 } from './sync.js';
+import {
+  exAll,
+  exFmt,
+  exOne,
+  exOpenList,
+  exWhat,
+  exportCur,
+  exportNow,
+  fileIn,
+  imAll,
+  imHow,
+  imOne,
+  imWhat,
+  importNow,
+  openExport,
+  pickFile,
+} from './transfer.js';
 import {
   addToday,
   initDrag,
@@ -198,7 +215,15 @@ plainActs({
   deleteRoutine,
   delHist,
   dup,
-  exportAll,
+  exportCur,
+  exportNow,
+  exAll,
+  exFmt,
+  importNow,
+  imAll,
+  imHow,
+  openExport,
+  pickFile,
   jump,
   keepNewAcct,
   linkProv,
@@ -258,7 +283,13 @@ acts({
   wkDay: (el, e, key) => wkDay(el, key),
   durInB: (el, e, id, k) => durIn(el, (s) => setB(id, k, s)),
   durOut: (el) => durOut(el),
-  importAll: (el) => importAll(el),
+  // Export and Import (ui/transfer.js)
+  fileIn: (el) => fileIn(el),
+  exOpen: (el) => exOpenList(el),
+  exWhat: (el, e, what) => exWhat(what, el.checked),
+  exOne: (el, e, id) => exOne(id, el.checked),
+  imWhat: (el, e, what) => imWhat(what, el.checked),
+  imOne: (el, e, i) => imOne(i, el.checked),
   infoToggle: (el, e, k) => infoToggle(el, k),
   setBV: (el, e, id, k) => setB(id, k, val(el)),
   setBN: (el, e, id, k) => setB(id, k, num(el)),
